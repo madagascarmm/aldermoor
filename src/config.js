@@ -14,7 +14,8 @@ export const PLAYER = {
   speed: 250,
   guardSpeed: 110,
   swordDamage: 2,
-  attackTime: 220,
+  attackTime: 250,     // preparación 55 + tajo 45 + 50 + remate 100 ms
+  lunge: 170,          // paso adelante durante el tajo (px/s)
   iframes: 1000,
   knockSpeed: 420,
   knockTime: 160,
@@ -41,14 +42,18 @@ export const ENEMIES = {
 
 export const BOSS = {
   name: 'Ser Caldric, el Guardián Calcinado',
-  hp: 20,
+  hp: 40,
   contact: 2,
   fireball: 2,
   chargeDamage: 3,
   walk: 90,
   charge: 430,
   fireSpeed: 330,
-  outTime: 3500,
+  turnDelay: 650,      // ms entre giros mientras camina (fase 2: 420)
+  recover: 1300,       // tras estrellarse en una carga se queda de espaldas al héroe
+  kneel: 1600,         // aturdimiento al apagarle la vela (fase 2: 1200)
+  swordBack: 1,        // vela encendida: por la espalda o los flancos (de frente lo para la armadura)
+  swordKneel: 3,       // arrodillado tras apagarle la vela
 };
 
 // probabilidades [corazón, vial de maná]; el resto es "nada"

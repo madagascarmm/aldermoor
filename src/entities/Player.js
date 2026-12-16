@@ -46,7 +46,13 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.mode === 'dead' || this.mode === 'item') { this.setVelocity(0, 0); return; }
     if (time < this.knockUntil) return;                       // retroceso en curso
     if (this.mode === 'attack' || this.mode === 'cast') {
-      this.setVelocity(0, 0);
+      // Pequeño paso adelante mientras dura el tajo
+      const el = time - this.attackStart;
+      if (this.mode === 'attack' && el > 50 && el < 140) {
+        const [dx, dy] = dirVec(this.dir);
+        this.setVelocity(dx * PLAYER.lunge, dy * PLAYER.lunge);
+      } else this.setVelocity(0, 0);
+      this.updateSlash();
       if (time < this.busyUntil) return;
     }
     this.mode = 'move';
@@ -76,14 +82,33 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
   attack(time) {
     this.mode = 'attack';
+    this.attackStart = time;
     this.busyUntil = time + PLAYER.attackTime;
     this.swing++;
     this.setVelocity(0, 0);
     this.playAnim('attack');
-    Sfx.play('sword');
-    // La hitbox está activa durante los 3 primeros frames
-    this.scene.time.delayedCall(40, () => this.scene.swordStrike());
-    this.scene.time.delayedCall(110, () => this.scene.swordStrike());
+    // Fotograma de preparación (55 ms) y luego el tajo: estela + golpe activo
+    const sw = this.swing;
+    this.scene.time.delayedCall(55, () => { if (this.swing === sw && this.mode === 'attack') { Sfx.play('sword'); this.spawnSlash(); } });
+    this.scene.time.delayedCall(65, () => this.scene.swordStrike());
+    this.scene.time.delayedCall(120, () => this.scene.swordStrike());
+  }
+
+  /** Estela del tajo: un sprite aparte, girado según la dirección. */
+  spawnSlash() {
+    // [ángulo, espejo X, espejo Y]: arriba/abajo barre de derecha a izquierda, de lado de arriba abajo
+    const [ang, fx, fy] = { right: [0, false, false], left: [0, true, false], down: [90, false, true], up: [-90, false, true] }[this.dir];
+    if (this.slash) this.slash.destroy();
+    const s = this.scene.add.sprite(this.x, this.y, 'slash', 0).setAngle(ang).setFlip(fx, fy);
+    s.play('slash');
+    s.once('animationcomplete', () => { s.destroy(); if (this.slash === s) this.slash = null; });
+    this.slash = s;
+    this.updateSlash();
+  }
+
+  updateSlash() {
+    if (!this.slash || !this.slash.active) return;
+    this.slash.setPosition(this.x, this.y + (this.dir === 'up' ? 2 : 12)).setDepth(this.depth + 2);
   }
 
   castPose(time) {

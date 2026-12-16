@@ -27,8 +27,10 @@ export const NPCS = {
       return {
         pages: [
           '¡El Fragmento de la Brasa! Puedo sentir su calor desde aquí... y también el dolor de Caldric. Le has dado descanso.',
-          'Quedan dos: el del Vendaval, en las cumbres del norte, y el de la Vigilia, bajo el pantano. Descansa, Aren. El camino sigue, pero no hoy.',
+          'Quedan dos: el del Vendaval, en la torre de las cumbres del norte, y el de la Vigilia, en las catacumbas bajo el pantano. Los caminos hacia ellos aún están cerrados por la niebla.',
+          'Descansa, Aren. Mientras tanto, la tierra guarda más secretos: el viejo santuario tras la niebla del oeste, y el lago que solo los monjes sabían mirar.',
         ],
+        flag: 'talk:maelis_frag',
       };
     },
   },
@@ -99,8 +101,9 @@ export const TEXTS = {
     name: 'Inscripción reciente',
     pages: [
       'Hay palabras rayadas en el pedestal con la punta de una daga:',
-      '"Aren: si lees esto, no me busques. Caldric sigue aquí y el fuego ya no lo obedece. No pude apagarlo. Hace falta un viento que yo no tengo."',
-      '"El fragmento está tras él. No lo enfrentes ardiendo. — Edric"',
+      '"Aren: si lees esto, no me busques. Caldric sigue aquí y el fuego ya no lo obedece. Arde por la vela que lleva a la espalda, la que juró no dejar apagar nunca."',
+      '"Su armadura aguanta el acero de frente; por detrás es otra cosa. No pude acercarme a la vela. Hace falta un viento que yo no tengo."',
+      '"El fragmento está tras él. — Edric"',
     ],
   },
   gate(S) {
@@ -121,7 +124,7 @@ export const TEXTS = {
     name: '',
     pages: [
       'El fragmento late en tu mano como un corazón pequeño. Uno de tres.',
-      'Has completado esta versión de ALDERMOOR. Puedes seguir explorando: aún quedan secretos en el Lago del Espejo y en el Santuario Olvidado.',
+      'En el centro de la sala se abre un portal de luz. Te llevará fuera de la cripta: lleva el fragmento a Maelis, en Brezal.',
     ],
   },
 };

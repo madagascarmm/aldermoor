@@ -24,7 +24,7 @@ export default class Magic {
     P.add.collider(this.shots, scene.solid, (s) => this.pop(s));
     P.add.overlap(this.shots, scene.enemies, (s, e) => {
       if (!s.active || e.dead) return;
-      const res = e.hurt(s.damage, { x: s.x, y: s.y }, s.kind);
+      const res = e.hurt(s.damage, { x: s.x, y: s.y, dx: s.dx, dy: s.dy }, s.kind);
       if (res !== false) this.pop(s);
     });
     // Interruptores, antorchas, zarzas, niebla, bloques...

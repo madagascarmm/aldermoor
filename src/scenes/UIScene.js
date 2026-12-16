@@ -2,6 +2,7 @@
 import { GAME_W, GAME_H, HUD_H, VIEW_W, VIEW_H, SPELLS, SPELL_ORDER, ROOM_NAMES, MAP_TITLES, BOSS_ROOM, FONT_TITLE, FONT_TEXT } from '../config.js';
 import { Save } from '../save.js';
 import { Sfx } from '../sfx.js';
+import { mainObjective, sideObjectives } from '../data/objectives.js';
 
 const JustDown = Phaser.Input.Keyboard.JustDown;
 const GOLD = 0xe6c46e;
@@ -46,10 +47,18 @@ export default class UIScene extends Phaser.Scene {
 
     this.roomText = this.add.text(GAME_W - 18, 32, '', { fontFamily: FONT_TITLE, fontSize: '20px', color: '#f0d489' }).setOrigin(1, 0.5);
 
-    this.toastText = this.add.text(GAME_W / 2, HUD_H + 54, '', {
+    this.toastText = this.add.text(GAME_W / 2, HUD_H + 128, '', {
       fontFamily: FONT_TEXT, fontStyle: 'italic', fontSize: '24px', color: '#ffffff',
       backgroundColor: 'rgba(16,12,24,0.82)', padding: { x: 18, y: 8 },
     }).setOrigin(0.5).setAlpha(0);
+
+    // ---- Aviso de objetivo (arriba a la izquierda)
+    this.objBox = this.add.container(0, HUD_H + 14).setAlpha(0);
+    this.objBg = this.add.graphics();
+    this.objLabel = this.add.text(38, 12, '', { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '16px', color: '#e6c46e', letterSpacing: 2 });
+    this.objText = this.add.text(38, 36, '', { fontFamily: FONT_TEXT, fontSize: '22px', color: '#f2ecff', lineSpacing: 2, wordWrap: { width: 540 } });
+    this.objBox.add([this.objBg, this.objLabel, this.objText]);
+    this.lastObj = null;
 
     // ---- Barra del jefe
     this.bossBox = this.add.container(GAME_W / 2, GAME_H - 44).setVisible(false);
@@ -59,7 +68,7 @@ export default class UIScene extends Phaser.Scene {
 
     // ---- Caja de diálogo
     const bx = 150, by = GAME_H - 232, bw = GAME_W - 300, bh = 200;
-    this.dBox = this.add.container(0, 0).setVisible(false);
+    this.dBox = this.add.container(0, 0).setVisible(false).setDepth(900);
     const dg = this.add.graphics();
     dg.fillStyle(0x100c18, 0.94).fillRoundedRect(bx, by, bw, bh, 16);
     dg.lineStyle(3, GOLD, 1).strokeRoundedRect(bx, by, bw, bh, 16);
@@ -77,7 +86,7 @@ export default class UIScene extends Phaser.Scene {
     this.dBox.add([dg, this.dName, this.dText, this.dArrow]);
 
     // ---- Superposición (mapa / pausa)
-    this.overlay = this.add.container(0, 0).setVisible(false);
+    this.overlay = this.add.container(0, 0).setVisible(false).setDepth(1000);
 
     // ---- Teclado
     const K = Phaser.Input.Keyboard.KeyCodes;
@@ -105,6 +114,34 @@ export default class UIScene extends Phaser.Scene {
     this.dialogOpen = false;
     this.onDone = null;
     this.dBox.setVisible(false);
+  }
+
+  /** Muestra el aviso de objetivo cuando cambia (nunca encima de un diálogo). */
+  checkObjective() {
+    const w = this.world;
+    if (!w || !w.player || !w.mapKey) return;
+    const obj = mainObjective(Save.data, w.mapKey);
+    if (obj === this.lastObj) return;
+    if (this.dialogOpen || this.overlayOpen || w.cutscene || w.leaving || (w.rooms && w.rooms.moving)) return;
+    const first = this.lastObj === null;
+    this.lastObj = obj;
+    this.showObjective(first ? 'OBJETIVO' : 'NUEVO OBJETIVO', obj);
+  }
+
+  showObjective(label, text) {
+    this.objLabel.setText(label);
+    this.objText.setText(text);
+    const h = 36 + this.objText.height + 14;
+    const w = Math.max(this.objText.width, this.objLabel.width) + 58;
+    this.objBg.clear();
+    this.objBg.fillStyle(0x100c18, 0.9).fillRoundedRect(16, 0, w, h, 10);
+    this.objBg.lineStyle(1.5, 0x6a5a8a, 1).strokeRoundedRect(16, 0, w, h, 10);
+    this.objBg.fillStyle(GOLD, 1).fillRoundedRect(16, 0, 7, h, { tl: 10, bl: 10, tr: 0, br: 0 });
+    this.tweens.killTweensOf(this.objBox);
+    this.objBox.setAlpha(0).setX(-30);
+    this.tweens.add({ targets: this.objBox, alpha: 1, x: 0, duration: 350, ease: 'Quad.out' });
+    this.tweens.add({ targets: this.objBox, alpha: 0, delay: 6500, duration: 600 });
+    if (label !== 'OBJETIVO') Sfx.play('switch');
   }
 
   setRoom(name) {
@@ -178,7 +215,8 @@ export default class UIScene extends Phaser.Scene {
    */
   dialog(name, pages, done) {
     this.dialogOpen = true;
-    this.guard = true;                // ignora la pulsación que abrió el diálogo
+    this.guard = true;
+    if (this.objBox.alpha > 0) { this.tweens.killTweensOf(this.objBox); this.objBox.setAlpha(0); }                // ignora la pulsación que abrió el diálogo
     this.pages = pages.slice();
     this.page = 0;
     this.onDone = done || null;
@@ -240,23 +278,52 @@ export default class UIScene extends Phaser.Scene {
   openOverlay(kind) {
     this.overlayOpen = true;
     this.overlayKind = kind;
+    this.tweens.killTweensOf(this.objBox);
+    this.objBox.setAlpha(0);
     this.scene.pause('World');
     this.overlay.removeAll(true);
     const o = this.overlay;
     o.add(this.add.rectangle(0, 0, GAME_W, GAME_H, 0x08060e, 0.86).setOrigin(0));
     const title = (t, y) => o.add(this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '46px', color: '#f0d489' }).setOrigin(0.5));
     if (kind === 'pause') {
-      title('PAUSA', 170);
+      title('PAUSA', 100);
+      const label = (t, y) => o.add(this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '20px', color: '#e6c46e', letterSpacing: 3 }).setOrigin(0.5, 0));
+      let y = 160;
+      label('OBJETIVO', y);
+      const main = this.add.text(GAME_W / 2, y + 34, mainObjective(Save.data, this.world.mapKey), {
+        fontFamily: FONT_TEXT, fontSize: '27px', color: '#ffffff', align: 'center', wordWrap: { width: 920 },
+      }).setOrigin(0.5, 0);
+      o.add(main);
+      y += 34 + main.height + 26;
+      const side = sideObjectives(Save.data);
+      if (side.length) {
+        label('SECUNDARIOS', y);
+        y += 34;
+        side.forEach((t) => {
+          const tx = this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TEXT, fontSize: '22px', color: '#d9cfe6', align: 'center', wordWrap: { width: 920 } }).setOrigin(0.5, 0);
+          o.add(tx);
+          y += tx.height + 8;
+        });
+        y += 18;
+      }
+      const g = this.add.graphics();
+      g.lineStyle(1, 0x6a5a8a, 1).lineBetween(GAME_W / 2 - 360, y, GAME_W / 2 + 360, y);
+      o.add(g);
+      y += 22;
+      label('CONTROLES', y);
+      y += 40;
       const lines = [
-        ['WASD / Flechas', 'Moverse'], ['Espacio / J', 'Espada'], ['Shift / K (mantener)', 'Escudo'],
-        ['L / F', 'Lanzar hechizo'], ['1-4 / Q', 'Cambiar hechizo'], ['E / Enter', 'Hablar, abrir, leer'],
+        ['WASD / Flechas', 'Moverse'], ['L / F', 'Lanzar hechizo'],
+        ['Espacio / J', 'Espada'], ['1-4 / Q', 'Cambiar hechizo'],
+        ['Shift / K', 'Escudo (mantener)'], ['E / Enter', 'Hablar, abrir, leer'],
         ['M', 'Mapa'], ['Esc / P', 'Pausa'],
       ];
       lines.forEach(([k, v], i) => {
-        o.add(this.add.text(GAME_W / 2 - 30, 270 + i * 44, k, { fontFamily: FONT_TITLE, fontSize: '24px', color: '#e6c46e' }).setOrigin(1, 0.5));
-        o.add(this.add.text(GAME_W / 2 + 30, 270 + i * 44, v, { fontFamily: FONT_TEXT, fontSize: '26px', color: '#f2ecff' }).setOrigin(0, 0.5));
+        const cx = i % 2 ? 900 : 420, ly = y + Math.floor(i / 2) * 36;
+        o.add(this.add.text(cx - 14, ly, k, { fontFamily: FONT_TITLE, fontSize: '20px', color: '#e6c46e' }).setOrigin(1, 0.5));
+        o.add(this.add.text(cx + 14, ly, v, { fontFamily: FONT_TEXT, fontSize: '22px', color: '#f2ecff' }).setOrigin(0, 0.5));
       });
-      o.add(this.add.text(GAME_W / 2, 690, 'La partida se guarda sola al cambiar de pantalla.', { fontFamily: FONT_TEXT, fontStyle: 'italic', fontSize: '22px', color: '#a89fc0' }).setOrigin(0.5));
+      o.add(this.add.text(GAME_W / 2, GAME_H - 50, 'La partida se guarda sola al cambiar de pantalla.  ·  Esc para volver', { fontFamily: FONT_TEXT, fontStyle: 'italic', fontSize: '20px', color: '#a89fc0' }).setOrigin(0.5));
     } else {
       this.drawMap(title);
     }
@@ -320,6 +387,7 @@ export default class UIScene extends Phaser.Scene {
     const m = JustDown(k.m);
     const esc = [JustDown(k.esc), JustDown(k.p)].some(Boolean);
     this.drawHud(delta);
+    this.checkObjective();
 
     if (this.dialogOpen) { this.updateDialog(delta, press); return; }
     const w = this.world;

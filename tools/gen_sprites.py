@@ -148,7 +148,7 @@ def humanoid(c, d, pose, t, P):
         s = math.sin(ph)
         bob = 0.8 - abs(math.cos(ph)) * 1.7
     lx = ly = 0.0
-    if pose == 'attack': lx, ly = cos(f) * 2.5, sin(f) * 2.5
+    if pose == 'attack': lx, ly = cos(f) * ATK_LEAN[t], sin(f) * ATK_LEAN[t]
     if pose == 'hurt': bob = 1.6
     if pose == 'guard': bob = 1.0
     cx, by = 48 + lx, bob + ly
@@ -313,11 +313,14 @@ def humanoid(c, d, pose, t, P):
             c.hl(hx - 6, hy - 9, 8, 4, 50)
 
     def sword_arm(a, front=True):
-        hx, hy = cx + cos(a) * 12, 60 + by + sin(a) * 12
-        shx = cx + (0 if d == 'side' else (-11 if d == 'down' else 11))
-        c.oline([(shx, 56 + by), (hx, hy)], sleeve, 7.2, 1.3)
-        draw_sword(c, hx, hy, a, P.get('blade_len', 30), P.get('blade', (226, 232, 240)))
-        c.ell(hx, hy, 3.7, 3.7, glove)
+        reach = ATK_REACH[t]
+        oy = 50 if d == 'up' else 60                       # centro del giro (hombros / cintura)
+        hx, hy = cx + cos(a) * reach, oy + by + sin(a) * reach
+        shx = cx + (2 if d == 'side' else (-11 if d == 'down' else 11))
+        c.oline([(shx, 55 + by), (hx, hy)], sleeve, 7.2, 1.3)
+        blade = P.get('blade_len', 30) + (3 if t in (1, 2) else 0)   # estirado por el movimiento
+        draw_sword(c, hx, hy, a, blade, P.get('blade', (226, 232, 240)))
+        c.ell(hx, hy, 3.9, 3.9, glove)
 
     def trail(a):
         col = P.get('trail')
@@ -354,10 +357,12 @@ def humanoid(c, d, pose, t, P):
 
     # ---- orden de dibujo
     atk = pose == 'attack'
-    a = f + (-75 + 50 * t) if atk else 0
+    # Arriba/abajo el tajo va de derecha a izquierda (antihorario); de lado, de arriba abajo
+    sgn = 1 if d == 'side' else -1
+    a = f + sgn * ATK_ANGLE[t] if atk else 0
     if d == 'up':
-        if atk:
-            trail(a); sword_arm(a)
+        if atk and t == 0:
+            sword_arm(a)
         weapon_idle()
         kite('back')
         if pose == 'guard': round_shield()
@@ -373,6 +378,8 @@ def humanoid(c, d, pose, t, P):
         c.ell(cx - 4, 70 + by + 3 * t, 3.7, 3.7, glove)
     head()
     raised_arms()
+    if d == 'up' and atk and t > 0:                         # la espada pasa por encima de la cabeza
+        sword_arm(a)
     if d == 'side' and pose == 'cast':
         c.oline([(cx, 57 + by), (cx + 12 + 5 * t, 59 + by)], sleeve, 7.2, 1.3)
         c.ell(cx + 12 + 5 * t, 59 + by, 3.7, 3.7, glove)
@@ -384,7 +391,7 @@ def humanoid(c, d, pose, t, P):
         kite('front')
         if pose == 'guard': round_shield()
         if atk:
-            trail(a); sword_arm(a)
+            sword_arm(a)
     if pose == 'cast':
         gx, gy = {'down': (cx - 4, 77 + 3 * t), 'side': (cx + 20 + 5 * t, 59), 'up': (cx + 15, 31 - 4 * t)}[d]
         c.glow(gx, gy + by, 6 + 2.5 * t, P.get('castc', (255, 226, 170)), 0.95)
@@ -392,6 +399,11 @@ def humanoid(c, d, pose, t, P):
     if pose == 'item':
         c.glow(48, 22, 9, (255, 236, 170), 0.8)
 
+
+# Ataque en 4 fotogramas: preparación, tajo, tajo extendido, remate.
+ATK_ANGLE = [-115, -40, 45, 95]     # ángulo de la espada respecto a la dirección de la mirada
+ATK_REACH = [10, 15, 16, 13]        # distancia de la mano al centro del giro
+ATK_LEAN = [-1.5, 2.0, 3.5, 2.5]    # inclinación del cuerpo hacia delante
 
 POSES = [('idle', 2), ('walk', 6), ('attack', 4), ('cast', 2), ('guard', 1), ('hurt', 1)]
 
@@ -493,6 +505,62 @@ def flame(c, x, y, s, t, cols=((255, 120, 40), (255, 190, 70), (255, 244, 200)))
         w = 8.5 * s * k
         c.poly([(x - w, y - 2 * s), (x - w * 0.8, y - h * 0.45), (x + j, y - h), (x + w * 0.8, y - h * 0.5), (x + w, y - 2 * s),
                 (x, y + 3 * s * k)], col, None)
+
+
+def gen_slash():
+    """Estela del tajo de espada (efecto aparte, se rota en el juego).
+    Dibujada mirando a la derecha y barriendo en sentido horario."""
+    ranges = [(-115, -40, 0.6), (-112, 45, 1.0), (-60, 95, 0.8), (10, 100, 0.35)]   # acaba donde está la hoja
+    fr = []
+    R = 54
+    for a0, a1, al in ranges:
+        c = C(128, 128)
+        def crescent(g, rout, wmax, col):
+            n = 28
+            outer, inner = [], []
+            for i in range(n + 1):
+                q = i / n
+                ang = a0 + (a1 - a0) * q
+                w = wmax * (q ** 1.3)
+                outer.append((64 + cos(ang) * rout, 64 + sin(ang) * rout))
+                inner.append((64 + cos(ang) * (rout - w), 64 + sin(ang) * (rout - w)))
+            g.poly(outer + inner[::-1], col, None)
+        g = c.sub(); crescent(g, R + 2, 24, (150, 220, 255, int(170 * al))); c.merge(g, 2.5)
+        g = c.sub(); crescent(g, R, 17, (236, 248, 255, int(215 * al))); c.merge(g, 0.4)
+        g = c.sub(); crescent(g, R - 1, 5, (255, 255, 255, int(255 * al))); c.merge(g)
+        fr.append(c.out())
+    save(sheet(fr), 'slash')
+
+
+def gen_candle():
+    """Vela ritual que Ser Caldric lleva sujeta a la espalda (su punto débil).
+    Frame 0: apagada (pabilo con ascua). Frames 1-4: encendida."""
+    fr = []
+    for t in range(5):
+        c = C(48, 88)
+        wax, iron = (226, 206, 170), (70, 64, 78)
+        # soporte de hierro con correa
+        c.rr(10, 70, 38, 78, 3, iron)
+        c.rr(6, 76, 42, 84, 3, (96, 54, 40))
+        c.rr(14, 62, 34, 72, 3, sh(iron, 1.2))
+        # cera con goterones
+        c.rr(16, 30, 32, 68, 4, wax)
+        c.ell(24, 30, 8, 3.2, sh(wax, 1.08))
+        for x, l in ((18, 12), (25, 7), (30, 16)):
+            c.rr(x - 1.8, 31, x + 1.8, 31 + l, 1.8, sh(wax, 1.05), None)
+        c.line([(20, 36), (20, 64)], sh(wax, 1.15), 1.4, False)
+        c.rr(16, 30, 32, 68, 4, None)
+        # runas de la Orden de la Brasa
+        c.poly([(24, 44), (28, 50), (24, 56), (20, 50)], None, (176, 70, 40), 1.4)
+        # pabilo
+        c.line([(24, 30), (24.5, 25)], (40, 30, 30), 1.6)
+        if t == 0:
+            c.glow(24.5, 25, 3, (255, 120, 40), 0.9, 1.0)
+            c.ell(24.5, 25, 1.3, 1.3, (255, 170, 80), None)
+        else:
+            flame(c, 24.5, 27, 1.05, t)
+        fr.append(c.out())
+    save(sheet(fr), 'candle')
 
 
 def gen_torch():
@@ -1015,7 +1083,7 @@ def main():
     save(human_sheet(BOSS, size=160), 'boss')
     for k, p in NPCS.items():
         save(human_sheet(p, cols=8), 'npc_' + k)
-    gen_slime(); gen_bat(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
+    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
     print('sprites ok')
 
 

@@ -1,12 +1,31 @@
 // Jefe de la Cripta: Ser Caldric, el Guardián Calcinado.
-// Ciclo: ARDIENTE (inmune) -> Vendaval lo apaga -> APAGADO (vulnerable) -> se reenciende.
+//
+// Truco del combate: lleva una vela ritual sujeta a la espalda. Mientras arde,
+// su armadura aguanta casi todo el acero de frente. Un VENDAVAL que le llegue
+// por la espalda apaga la vela: cae de rodillas un momento y recibe mucho más
+// daño. Después la vuelve a encender con una onda de fuego.
+//
+// Para llegarle a la espalda hay que esquivar su carga: al estrellarse contra
+// un muro se queda aturdido mirando a la pared. También gira despacio mientras
+// camina, así que rodearlo funciona. Se le puede vencer solo con la espada,
+// pero se tarda mucho más.
 import { BOSS } from '../config.js';
 import { Sfx } from '../sfx.js';
 import { Enemy } from './Enemies.js';
 
 const ROW = { down: 0, up: 16, left: 32, right: 32 };
+const VEC = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 const side = (d) => (d === 'left' || d === 'right' ? 'side' : d);
 const GREY = 0x7c8098;
+
+// Dónde va la vela respecto al centro del sprite según hacia dónde mira,
+// y si se dibuja delante (true) o detrás (false) del cuerpo.
+const CANDLE = {
+  down: { x: 27, y: -30, front: false },   // asoma por detrás del hombro
+  up: { x: -27, y: -30, front: true },     // se ve entera, sujeta a la espalda
+  right: { x: -27, y: -28, front: true },
+  left: { x: 27, y: -28, front: true },
+};
 
 export default class Boss extends Enemy {
   constructor(scene, x, y) {
@@ -17,19 +36,30 @@ export default class Boss extends Enemy {
     this.dir = 'down';
     this.mode = 'sleep';
     this.awake = false;
-    this.aura = true;
+    this.lit = true;          // vela encendida
     this.fans = 0;
     this.charges = 0;
+    this.turnT = 0;
     this.unblockable = false;
     this.anim('idle');
+
+    this.candle = scene.add.sprite(x, y, 'candle', 1).setOrigin(0.5, 1);
+    this.candle.play('candle-lit');
+    this.halo = scene.add.image(x, y, 'glow').setTint(0xff8a30).setBlendMode('ADD').setAlpha(0.45).setScale(0.55);
     this.fx = scene.add.particles(0, 0, 'dot', {
-      follow: this, followOffset: { x: 0, y: 14 },
-      lifespan: 620, speedY: { min: -150, max: -60 }, speedX: { min: -50, max: 50 },
-      x: { min: -34, max: 34 }, y: { min: -30, max: 30 },
-      scale: { start: 1.0, end: 0 }, alpha: { start: 0.85, end: 0 },
-      tint: [0xff7a20, 0xffb040, 0xff4a20], blendMode: 'ADD', frequency: 26,
+      lifespan: 520, speedY: { min: -130, max: -50 }, speedX: { min: -30, max: 30 },
+      x: { min: -8, max: 8 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 },
+      tint: [0xff7a20, 0xffb040, 0xff4a20], blendMode: 'ADD', frequency: 40,
     });
+    this.smoke = scene.add.particles(0, 0, 'dot', {
+      lifespan: 1100, speedY: { min: -60, max: -30 }, speedX: { min: -14, max: 14 },
+      scale: { start: 0.35, end: 1.1 }, alpha: { start: 0.45, end: 0 }, tint: 0x9a96a8,
+      frequency: 90, emitting: false,
+    });
+    this.placeCandle();
   }
+
+  get rage() { return this.hp <= this.maxHp / 2; }   // fase 2
 
   anim(pose) {
     this.setFlipX(this.dir === 'left');
@@ -40,6 +70,19 @@ export default class Boss extends Enemy {
     this.setFlipX(this.dir === 'left');
     this.anims.stop();
     this.setFrame(ROW[this.dir] + col);
+  }
+
+  /** Coloca la vela, el halo y las partículas sobre la espalda. */
+  placeCandle() {
+    if (!this.candle) return;
+    const k = CANDLE[this.dir];
+    const kneel = this.mode === 'kneel' ? 10 : 0;
+    const x = this.x + k.x, y = this.y + k.y + kneel + 40;
+    this.candle.setPosition(x, y).setDepth(this.depth + (k.front ? 1 : -1)).setAlpha(this.alpha);
+    const fy = y - 66;                                       // punta de la llama
+    this.halo.setPosition(x, fy).setDepth(this.depth + 2).setVisible(this.lit && this.visible);
+    this.fx.setPosition(x, fy).setDepth(this.depth + 3);
+    this.smoke.setPosition(x, fy + 4).setDepth(this.depth + 3);
   }
 
   wake() {
@@ -58,7 +101,7 @@ export default class Boss extends Enemy {
 
   tick(delta, player) {
     super.tick(delta, player);
-    if (this.fx) this.fx.setDepth(this.depth + 1);
+    this.placeCandle();
   }
 
   think(delta, player) {
@@ -66,16 +109,19 @@ export default class Boss extends Enemy {
     const c = this.body.center, f = player.feet;
     const dx = f.x - c.x, dy = f.y - c.y;
     const a = Math.atan2(dy, dx);
-    const rage = this.hp <= this.maxHp / 2;                    // fase 2
+    const rage = this.rage;
 
     if (this.mode === 'walk') {
-      this.faceTo(dx, dy);
+      // Gira con retraso: rodearlo deja la espalda al descubierto un momento
+      this.turnT -= delta;
+      if (this.turnT <= 0) { this.faceTo(dx, dy); this.turnT = rage ? BOSS.turnDelay * 0.65 : BOSS.turnDelay; }
       const sp = BOSS.walk * (rage ? 1.35 : 1);
       this.setVelocity(Math.cos(a) * sp, Math.sin(a) * sp);
       this.anim('walk');
       if (this.timer <= 0) {
         this.mode = 'aim';
         this.timer = rage ? 320 : 480;
+        this.faceTo(dx, dy);
         this.setVelocity(0, 0);
         this.anim('idle');
         this.setTint(0xffc080);
@@ -100,29 +146,48 @@ export default class Boss extends Enemy {
       this.frameOf(10);
       this.x += Math.sin(this.timer * 0.08) * 1.4;
       if (this.timer <= 0) {
+        // La carga va en línea recta en la dirección a la que mira
+        const [vx, vy] = VEC[this.dir];
         this.mode = 'charge';
-        this.timer = 850;
+        this.timer = 1800;                                     // embiste hasta chocar
         this.damage = BOSS.chargeDamage;
         this.unblockable = true;
-        this.setVelocity(Math.cos(a) * BOSS.charge, Math.sin(a) * BOSS.charge);
+        this.setVelocity(vx * BOSS.charge, vy * BOSS.charge);
         Sfx.play('fire');
       }
     } else if (this.mode === 'charge') {
-      const b = this.body.blocked;
-      const hitWall = b.left || b.right || b.up || b.down;
-      if (this.timer <= 0 || hitWall) {
-        if (hitWall) { this.scene.cameras.main.shake(160, 0.008); Sfx.play('boom'); }
+      const b = this.body.blocked, t = this.body.touching;
+      const hitWall = b.left || b.right || b.up || b.down || t.left || t.right || t.up || t.down;
+      if (hitWall || this.timer <= 0) {
         this.setVelocity(0, 0);
         this.damage = BOSS.contact;
         this.unblockable = false;
         this.charges--;
-        if (this.charges > 0) { this.mode = 'windup'; this.timer = 450; } else { this.mode = 'walk'; this.timer = 1200; }
+        if (hitWall) {
+          // Se estrella: queda aturdido mirando a la pared, de espaldas a la sala
+          this.scene.cameras.main.shake(160, 0.008);
+          Sfx.play('boom');
+          this.mode = 'recover';
+          this.timer = BOSS.recover * (rage ? 0.8 : 1);
+          this.damage = 0;
+          this.frameOf(0);
+          this.setTint(0xb8b0c8);
+        } else this.afterCharge();
       }
-    } else if (this.mode === 'out') {
+    } else if (this.mode === 'recover') {
       this.setVelocity(0, 0);
-      if (this.timer < 700) this.setAlpha(Math.floor(this.timer / 80) % 2 ? 0.7 : 1);   // aviso
+      this.angle = Math.sin(this.timer * 0.02) * 3;                      // tambaleo
+      if (this.timer <= 0) { this.angle = 0; this.clearTint(); this.afterCharge(); }
+    } else if (this.mode === 'kneel') {
+      this.setVelocity(0, 0);
+      if (this.timer < 450) this.x += Math.sin(this.timer * 0.12) * 1.2;   // aviso: se levanta
       if (this.timer <= 0) this.relight(player);
     }
+  }
+
+  afterCharge() {
+    this.damage = BOSS.contact;
+    if (this.charges > 0) { this.mode = 'windup'; this.timer = 450; } else { this.mode = 'walk'; this.timer = 1200; this.turnT = 0; }
   }
 
   fan(angle, n) {
@@ -133,38 +198,67 @@ export default class Boss extends Enemy {
     Sfx.play('fire');
   }
 
+  /** ¿El golpe o el proyectil le llega por la espalda (o en diagonal por detrás)? */
+  fromBehind(src) {
+    const [fx, fy] = VEC[this.dir];
+    if (src.dx !== undefined && (src.dx || src.dy)) return src.dx * fx + src.dy * fy > 0.5;   // viaja en su misma dirección
+    const c = this.body.center;
+    const ax = src.x - c.x, ay = src.y - c.y;
+    return (ax * fx + ay * fy) / (Math.hypot(ax, ay) || 1) < -0.2;
+  }
+
+  /** ¿Le llega de frente? (para la espada: los flancos cuentan como espalda) */
+  fromFront(src) {
+    const [fx, fy] = VEC[this.dir];
+    const c = this.body.center;
+    const ax = src.x - c.x, ay = src.y - c.y;
+    return (ax * fx + ay * fy) / (Math.hypot(ax, ay) || 1) > 0.35;
+  }
+
   extinguish() {
-    this.aura = false;
-    this.mode = 'out';
-    this.timer = BOSS.outTime;
+    this.lit = false;
+    this.mode = 'kneel';
+    this.timer = this.rage ? BOSS.kneel * 0.75 : BOSS.kneel;
     this.damage = 0;
+    this.charges = 0;
     this.unblockable = false;
     this.setVelocity(0, 0);
-    this.fx.stop();
+    this.angle = 0;
+    this.clearTint();
     this.frameOf(15);
     this.setTint(GREY);
+    this.candle.stop();
+    this.candle.setFrame(0);
+    this.fx.stop();
+    this.smoke.start();
     Sfx.play('steam');
-    this.scene.puff(this.body.center.x, this.body.center.y - 30, 0xd8d8e8, 22);
+    this.scene.puff(this.candle.x, this.candle.y - 66, 0xd8d8e8, 22);
+    this.scene.hint('boss_kneel', '¡La vela se ha apagado! Ahora, ataca.');
   }
 
   relight(player) {
-    this.aura = true;
+    this.lit = true;
     this.mode = 'walk';
     this.timer = 900;
+    this.turnT = 0;
     this.damage = BOSS.contact;
-    this.setAlpha(1);
     this.clearTint();
+    this.candle.play('candle-lit');
     this.fx.start();
+    this.smoke.stop();
     this.anim('idle');
     Sfx.play('roar');
     const c = this.body.center;
     this.scene.ring(c.x, c.y, 0xff8a30, 260);
     const f = player.feet;
     if (Phaser.Math.Distance.Between(c.x, c.y, f.x, f.y) < 240) player.knock(c, 560, 220);
+    if (this.rage) {   // fase 2: además suelta un anillo de bolas de fuego
+      for (let i = 0; i < 8; i++) this.scene.enemyShot(c.x, c.y - 24, (i * Math.PI) / 4 + Math.PI / 8, BOSS.fireSpeed * 0.8, BOSS.fireball);
+    }
   }
 
   destroy(fromScene) {
-    if (this.fx) { this.fx.destroy(); this.fx = null; }
+    ['fx', 'smoke', 'candle', 'halo'].forEach((k) => { if (this[k]) { this[k].destroy(); this[k] = null; } });
     const scene = this.scene;
     if (scene && scene.boss === this) {
       scene.boss = null;
@@ -175,20 +269,40 @@ export default class Boss extends Enemy {
 
   hurt(dmg, src, type) {
     if (this.dead || !this.awake) return 'absorb';
-    if (this.aura) {
-      if (type === 'wind') { this.extinguish(); return true; }
-      if (type === 'sword') {
-        Sfx.play('clang');
-        this.scene.spark((this.body.center.x + src.x) / 2, (this.body.center.y + src.y) / 2 - 20, 0xffb060);
-        this.scene.hint('boss_fire', 'Las llamas lo protegen. Hace falta un viento que las apague.');
-        return 'block';
-      }
+    const c = this.body.center;
+    const sparkAt = (col) => this.scene.spark((c.x + src.x) / 2, (c.y + src.y) / 2 - 20, col);
+
+    if (type === 'wind') {
+      if (!this.lit) return 'absorb';
+      if (this.fromBehind(src)) { this.extinguish(); return true; }
+      Sfx.play('clang');
+      sparkAt(0x9ff0e8);
+      this.scene.hint('boss_wind', 'El viento rebota en su armadura. La vela arde en su espalda.');
+      return 'block';
+    }
+    if (type === 'fire') {
+      this.scene.hint('boss_fire', 'El fuego solo lo alimenta.');
       return 'absorb';
     }
-    if (type !== 'sword') return 'absorb';
-    this.hp -= dmg;
+
+    // Espada
+    let amount;
+    if (this.mode === 'kneel') amount = BOSS.swordKneel;
+    else if (this.fromFront(src)) {
+      Sfx.play('clang');
+      sparkAt(0xffb060);
+      this.scene.hint('boss_front', 'Su armadura aguanta el acero de frente. Busca su espalda.');
+      return 'block';
+    } else amount = BOSS.swordBack;
+
+    this.hp -= amount;
     this.setTintFill(0xffffff);
-    this.scene.time.delayedCall(90, () => { if (this.active && !this.dead) { if (this.aura) this.clearTint(); else this.setTint(GREY); } });
+    this.scene.time.delayedCall(90, () => {
+      if (!this.active || this.dead) return;
+      if (this.mode === 'kneel') this.setTint(GREY);
+      else if (this.mode === 'recover') this.setTint(0xb8b0c8);
+      else this.clearTint();
+    });
     Sfx.play('bosshit');
     this.scene.game.events.emit('boss:hp', Math.max(0, this.hp), this.maxHp);
     if (this.hp <= 0) this.die();
@@ -199,6 +313,10 @@ export default class Boss extends Enemy {
     this.dead = true;
     this.body.enable = false;
     this.fx.stop();
+    this.smoke.start();
+    this.candle.stop();
+    this.candle.setFrame(0);
+    this.halo.setVisible(false);
     this.setTint(GREY);
     this.setAlpha(1);
     this.scene.clearEnemyShots();

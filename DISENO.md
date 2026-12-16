@@ -86,6 +86,11 @@ Leyenda: [x] hecho en esta versión · [ ] pendiente
 - [x] Pausa
 - [x] Efectos de sonido sintetizados (WebAudio, sin archivos)
 
+### Versión 1.1
+- [x] Jefe rehecho con truco: vela en la espalda, más vida, aturdimiento corto
+- [x] Animación de espada nueva: preparación, tajo, remate, estela, hit-stop
+- [x] Sistema de objetivos (aviso en pantalla + pausa) y portal tras el jefe
+
 ### Pendiente para versiones futuras
 - [ ] Mazmorra 2: Torre del Vendaval (fragmento del Vendaval)
 - [ ] Mazmorra 3: Catacumbas de la Vigilia (fragmento de la Vigilia)
@@ -238,8 +243,12 @@ Recorrido previsto:
 - Los objetos se ordenan en profundidad por su coordenada Y.
 
 ### 6.2 Espada
-- Golpe en arco frente al héroe. Dura 0,22 s y bloquea el movimiento.
-- Hitbox de 88 x 88 px delante del héroe, activa durante los 3 primeros frames.
+- Golpe en arco frente al héroe. Dura 0,25 s: preparación (55 ms), tajo (95 ms)
+  y remate (100 ms). Durante el tajo el héroe da un pequeño paso adelante.
+- Hitbox de 88 x 88 px delante del héroe, activa durante el tajo.
+- Estela del tajo como efecto aparte, sincronizada con la hoja.
+- Al conectar: chispas, destello, sacudida leve de cámara y micro-pausa de
+  55 ms (hit-stop) para que el golpe "pese".
 - Corta arbustos y rompe vasijas.
 - No golpea a través del escudo de un Caballero Hueco (ver 7.3).
 
@@ -303,6 +312,17 @@ Recorrido previsto:
 - Los enemigos solo existen en la pantalla actual y reaparecen al volver
   (salvo salas de emboscada ya superadas y el jefe).
 
+### 6.9b Objetivos
+- El juego calcula el objetivo principal a partir de la partida
+  (`src/data/objectives.js`) y lo anuncia con un aviso "Nuevo objetivo"
+  arriba a la izquierda cada vez que cambia.
+- El menú de pausa (Esc) muestra siempre el objetivo actual, las misiones
+  secundarias disponibles y los controles.
+- Al vencer al jefe y recoger el fragmento se abre un portal de luz en la sala
+  que saca de la mazmorra.
+- Tras llevar el fragmento a Maelis, el objetivo indica que la historia de
+  esta versión ha terminado y quedan las secundarias (Égida y el lago).
+
 ### 6.10 Diálogos
 - Caja de texto inferior con nombre del hablante y efecto máquina de escribir.
 - E / Enter / Espacio: completar la línea o pasar página.
@@ -361,22 +381,39 @@ Reglas del Caballero Hueco:
 Daño expresado en PV (medios corazones). Tocar a un enemigo = su daño.
 
 ### 7.4 Jefe: Ser Caldric, el Guardián Calcinado
-    PV ........................ 20
-    Daño por contacto ......... 2
-    Daño de bola de fuego ..... 2
-    Daño de carga ............. 3
-    Velocidad andando ......... 90 px/s
-    Velocidad de carga ........ 430 px/s
+Principio para todos los jefes: cada uno tiene un "truco" (al estilo de los
+Zelda modernos) que se aprende observando, se puede vencer sin él pero cuesta
+mucho más, y usarlo bien abre una ventana de daño corta.
 
-Ciclo:
-1. ARDIENTE: aura de fuego. Inmune a la espada y a Brasa. Camina hacia el
-   héroe, lanza abanicos de 3 bolas de fuego y, cada dos abanicos, carga.
-2. Un VENDAVAL apaga el aura -> APAGADO 3,5 s: arrodillado y vulnerable a
-   la espada.
-3. Se reenciende con una onda que empuja al héroe y vuelve al paso 1.
-Fase 2 (10 PV o menos): abanicos de 5 bolas, pausas más cortas, carga doble.
-El escudo del héroe detiene las bolas de fuego de frente, pero no la carga.
-Recompensa: contenedor de corazón + Fragmento de la Brasa.
+    PV ............................ 40
+    Daño por contacto ............. 2
+    Daño de bola de fuego ......... 2
+    Daño de carga ................. 3
+    Velocidad andando ............. 90 px/s (fase 2: 120)
+    Velocidad de carga ............ 430 px/s, recta hasta chocar
+    Retraso al girarse ............ 0,65 s (fase 2: 0,42 s)
+    Aturdido tras chocar .......... 1,3 s (fase 2: 1,05 s)
+    De rodillas sin vela .......... 1,6 s (fase 2: 1,2 s)
+
+Truco: la VELA ritual que lleva sujeta a la espalda.
+- Mientras arde, su armadura para la espada de frente (0 daño) y por la
+  espalda o los flancos solo entra 1 de daño. Brasa no le hace nada.
+- Un VENDAVAL que le llegue por la espalda apaga la vela: cae de rodillas
+  1,6 s y cada espadazo hace 3. Un Vendaval de frente rebota en la armadura.
+- Al levantarse vuelve a encender la vela con una onda que empuja al héroe.
+- Cómo llegarle a la espalda: esquivar su embestida (va recta hacia donde
+  mira) para que se estrelle contra un muro y quede aturdido mirando a la
+  pared; o rodearlo mientras camina, porque se gira con retraso.
+
+Ciclo: camina hacia el héroe -> se planta y lanza un abanico de 3 bolas de
+fuego -> cada dos abanicos se prepara (tiembla) y embiste.
+Fase 2 (20 PV o menos): abanicos de 5 bolas, doble embestida, gira más
+rápido, se arrodilla menos tiempo y al reencender suelta un anillo de 8 bolas.
+
+Duración medida con juego perfecto (simulado): unos 30 s usando el Vendaval
+(3-4 apagados) frente a unos 70 s solo con espada. Jugando a mano, bastante más.
+El escudo del héroe detiene las bolas de fuego de frente, pero no la embestida.
+Recompensa: contenedor de corazón + Fragmento de la Brasa + portal de salida.
 
 ### 7.5 Botín
     Origen            Corazón (+2 PV)   Vial de maná (+12)   Nada
@@ -414,7 +451,8 @@ Frame de 96 x 96 px (jefe: 160 x 160). Hoja de 16 columnas x 3 filas
     ---------------  --------  ------  ---  -----  ---------------------------
     reposo (idle)     0-1        2      3    sí    respiración
     andar (walk)      2-7        6     12    sí    ciclo de pies + balanceo
-    atacar (attack)   8-11       4     18    no    arco de espada de 150 grados
+    atacar (attack)   8-11       4      -    no    55/45/50/100 ms: preparación,
+                                                   tajo, tajo extendido, remate
     lanzar (cast)    12-13       2     10    no    brazo extendido
     escudo (guard)   14          1      -    -     se mantiene
     daño (hurt)      15          1      -    -     se mantiene 0,16 s
@@ -445,6 +483,8 @@ usa reposo, andar, atacar (pose de carga) y daño.
 ### 8.4 Proyectiles y efectos
     Sprite               Tamaño    Animación     Frames  FPS  Bucle
     -------------------  --------  ------------  ------  ---  -----
+    Estela de espada    128 x 128  tajo            4      -    no    45/50/55/60 ms
+    Vela del jefe        48 x 88   encendida       4     12    sí   (+ frame apagada)
     Brasa                48 x 48   vuelo           4     16    sí
     Vendaval             64 x 64   vuelo           4     16    sí
     Bola del jefe        48 x 48   vuelo           4     16    sí

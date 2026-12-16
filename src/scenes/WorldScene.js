@@ -170,10 +170,27 @@ export default class WorldScene extends Phaser.Scene {
       const b = e.body;
       if (!Rect.Overlaps(r, new Rect(b.x - 6, b.y - 24, b.width + 12, b.height + 32))) return;
       e.lastSwing = p.swing;
+      const c = { x: e.body.center.x, y: e.body.center.y - 16 };
       const res = e.hurt(PLAYER.swordDamage, { x: f.x, y: f.y }, 'sword');
       if (res === 'block') p.knock(e.body.center, 260, 120);
+      else if (res === true) this.impact(c.x, c.y);
     });
     this.objects.swordHit(r);
+  }
+
+  /** Golpe que conecta: chispas, destello y una micro-pausa (hit-stop). */
+  impact(x, y) {
+    this.spark(x, y, 0xffffff);
+    this.boom(x, y, 0xfff4d8, 0.55);
+    this.cameras.main.shake(70, 0.004);
+    if (this.physics.world.isPaused || this.hitStopping) return;
+    this.hitStopping = true;
+    this.physics.world.pause();
+    this.time.delayedCall(55, () => {
+      this.hitStopping = false;
+      const ui = this.ui;
+      if (!this.rooms.moving && !this.leaving && !(ui && ui.dialogOpen)) this.physics.world.resume();
+    });
   }
 
   enemyShot(x, y, angle, speed, damage) {
@@ -225,7 +242,29 @@ export default class WorldScene extends Phaser.Scene {
   }
 
   roomHook() {
-    if (BOSS_ROOM[this.mapKey] === this.rooms.key && Save.flag('clear:' + this.rooms.key)) this.bossRewards();
+    if (BOSS_ROOM[this.mapKey] === this.rooms.key && Save.flag('clear:' + this.rooms.key)) {
+      this.bossRewards();
+      if (Save.flag('got:fragment')) this.spawnPortal();
+    }
+  }
+
+  /** Portal de luz que aparece tras vencer al jefe: saca de la mazmorra. */
+  spawnPortal() {
+    if (this.portal || BOSS_ROOM[this.mapKey] !== this.rooms.key) return;
+    this.portal = true;
+    const r = this.rooms.rect();
+    const x = r.centerX, y = r.centerY + 150;
+    const glow = this.add.image(x, y, 'glow').setTint(0xffe6a0).setBlendMode('ADD').setScale(0.2).setAlpha(0).setDepth(5);
+    const ring = this.add.ellipse(x, y, 130, 52).setStrokeStyle(4, 0xfff0c0, 0.95).setDepth(6);
+    ring.isFilled = false;
+    this.tweens.add({ targets: glow, scale: 0.8, alpha: 0.9, duration: 600, ease: 'Back.out' });
+    this.tweens.add({ targets: ring, scaleX: 1.15, scaleY: 1.15, alpha: 0.5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.add.particles(x, y, 'dot', {
+      x: { min: -55, max: 55 }, y: { min: -16, max: 16 }, speedY: { min: -110, max: -50 },
+      lifespan: 900, scale: { start: 0.5, end: 0 }, alpha: { start: 0.9, end: 0 },
+      tint: [0xffe6a0, 0xffffff], blendMode: 'ADD', frequency: 45,
+    }).setDepth(y + 200);
+    this.objects.warps.push({ rect: new Rect(x - 45, y - 24, 90, 48), to: 'overworld', spawn: 'from_cripta' });
   }
 
   onPlayerDeath() {
@@ -300,7 +339,10 @@ export default class WorldScene extends Phaser.Scene {
       icon.destroy(); glow.destroy();
       p.release();
       this.cutscene = false;
-      if (id === 'fragment') this.ui.dialog(TEXTS.ending.name, TEXTS.ending.pages);
+      if (id === 'fragment') {
+        this.spawnPortal();
+        this.ui.dialog(TEXTS.ending.name, TEXTS.ending.pages);
+      }
     });
   }
 
@@ -326,7 +368,10 @@ export default class WorldScene extends Phaser.Scene {
       this.objects.faceNpc(r, p);
       const npc = NPCS[r.p.who];
       const d = npc.talk(S);
-      this.ui.dialog(npc.name, d.pages, () => { if (d.give) this.giveItem(d.give); });
+      this.ui.dialog(npc.name, d.pages, () => {
+        if (d.flag && !Save.flag(d.flag)) { Save.setFlag(d.flag); Save.write(); }
+        if (d.give) this.giveItem(d.give);
+      });
     } else if (r.type === 'sign' || r.type === 'inspect') {
       const t = TEXTS[r.p.text];
       const d = typeof t === 'function' ? t(S) : t;
