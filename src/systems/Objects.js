@@ -4,7 +4,7 @@
 // 'zone' es un cuerpo estático de Arcade Physics que bloquea el paso.
 // El estado persistente se guarda como banderas en la partida:
 //   torch:<id>  crystal:<id>  plate:<id>  chest:<id>  door:<id>  burn:<id>  fog:<id>
-//   reveal:<id>  torches:<grupo>  clear:<sala>
+//   reveal:<id>  torches:<grupo>  clear:<mapa>:<sala>  mill:<id>
 // Un objeto con la propiedad opens_on / appears_on reacciona cuando se activa esa bandera.
 import { TILE, SCREEN_W, SCREEN_H } from '../config.js';
 import { Save } from '../save.js';
@@ -25,6 +25,7 @@ export default class Objects {
     this.inspect = [];
     this.enemySpawns = {};
     this.tall = [];     // árboles y casas: se vuelven translúcidos si tapan al héroe
+    this.qitems = [];   // objetos de misión tirados en el suelo
   }
 
   build() {
@@ -156,18 +157,20 @@ export default class Objects {
 
   make_torch(o, p, cx, cy, room) {
     const y = o.y + TILE - 2;
-    const s = this.scene.add.sprite(cx, y, 'torch', 0).setOrigin(0.5, 1).setDepth(y - 8);
-    const r = this.rec('torch', room, p, { sprite: s, lit: false, x: cx, y: cy });
-    this.zone(r, cx, cy + 14, 30, 26);
+    const key = p.sprite || 'torch';                      // antorcha o farolillo de la Vigilia
+    const s = this.scene.add.sprite(cx, y, key, 0).setOrigin(0.5, 1).setDepth(y - 8);
+    const r = this.rec('torch', room, p, { sprite: s, lit: false, x: cx, y: cy, key });
+    this.zone(r, cx, cy + 2, 32, 50);                     // alta: la acierta también un hechizo lanzado de lado
     if (p.lit) this.light(r, false);
   }
 
   light(r, fx) {
     if (r.lit) return;
     r.lit = true;
-    r.sprite.play('torch-lit');
-    r.extra = this.scene.add.image(r.sprite.x, r.sprite.y - 60, 'glow').setTint(0xff9a40).setBlendMode('ADD')
-      .setAlpha(0.4).setScale(1.5).setDepth(8000);
+    r.sprite.play(r.key + '-lit');
+    const blue = r.key === 'lantern';
+    r.extra = this.scene.add.image(r.sprite.x, r.sprite.y - (blue ? 58 : 60), 'glow').setTint(blue ? 0x8cc8ff : 0xff9a40).setBlendMode('ADD')
+      .setAlpha(0.4).setScale(blue ? 1.1 : 1.5).setDepth(8000);
     this.scene.tweens.add({ targets: r.extra, alpha: 0.3, scale: 1.4, duration: 260 + Math.random() * 200, yoyo: true, repeat: -1 });
     if (fx) { Sfx.play('torch'); this.scene.puff(r.sprite.x, r.sprite.y - 64, 0xffb050, 14); }
   }
@@ -176,6 +179,27 @@ export default class Objects {
     const s = this.scene.add.sprite(cx, cy, 'crystal', 0).setDepth(cy + 22);
     const r = this.rec('crystal', room, p, { sprite: s, on: false });
     this.zone(r, cx, cy + 4, 40, 44);
+  }
+
+  make_windmill(o, p, cx, cy, room) {
+    const y = o.y + TILE - 2;
+    const s = this.scene.add.sprite(cx, y, 'windmill', 0).setOrigin(0.5, 1).setDepth(y - 8);
+    const r = this.rec('windmill', room, p, { sprite: s, on: false });
+    this.zone(r, cx, cy - 10, 44, 64);
+  }
+
+  /** Objeto de misión en el suelo (se recoge al pisarlo). */
+  make_qitem(o, p, cx, cy, room) {
+    this.qitems.push({ room, x: cx, y: cy, item: p.item, id: p.id });
+  }
+
+  /** Al entrar en una sala: vuelven a aparecer sus objetos de misión sin recoger. */
+  roomEnter(room) {
+    const S = Save.data;
+    for (const q of this.qitems) {
+      if (q.room !== room || S.qi[q.item] || Save.flag('got:' + q.id)) continue;
+      this.scene.spawnPickup(q.x, q.y, q.item);
+    }
   }
 
   make_plate(o, p, cx, cy, room) {
@@ -281,7 +305,7 @@ export default class Objects {
     for (const r of this.list) {
       if (!r.alive) continue;
       if (r.p.opens_on === name || r.p.appears_on === name) this.trigger(r, fx);
-      if (kind === 'clear' && r.type === 'door' && r.p.ambush && r.room === id) this.setDoor(r, false, fx);
+      if (kind === 'clear' && r.type === 'door' && r.p.ambush && `${this.scene.mapKey}:${r.room}` === id) this.setDoor(r, false, fx);
       if (r.id !== id) continue;
       if (kind === 'torch' && r.type === 'torch') this.light(r, fx);
       else if (kind === 'crystal' && r.type === 'crystal') {
@@ -299,6 +323,10 @@ export default class Objects {
         r.open = true;
         r.sprite.setFrame(1);
         this.setPresent(r, true);
+      } else if (kind === 'mill' && r.type === 'windmill') {
+        r.on = true;
+        r.sprite.play('windmill-spin');
+        if (fx) { Sfx.play('switch'); this.scene.puff(r.sprite.x, r.sprite.y - 60, 0xd8f8ff, 14); }
       } else if (kind === 'door' && r.type === 'door') this.setDoor(r, false, fx);
       else if (kind === 'burn' && (r.type === 'bramble')) this.burn(r, fx);
       else if (kind === 'fog' && r.type === 'fog') this.dispel(r, fx);
@@ -359,8 +387,10 @@ export default class Objects {
       scene.setFlag('torch:' + r.id);
       const g = r.p.group;
       if (g && this.list.filter((q) => q.type === 'torch' && q.p.group === g).every((q) => q.lit)) {
-        scene.time.delayedCall(350, () => { Sfx.play('secret'); scene.setFlag('torches:' + g); });
+        scene.time.delayedCall(350, () => { Sfx.play('secret'); scene.setFlag('torches:' + g); scene.onGroupDone(g); });
       }
+    } else if (r.type === 'windmill' && wind && !r.on) {
+      scene.setFlag('mill:' + r.id);
     } else if (r.type === 'crystal' && !r.on) {
       Sfx.play('switch');
       scene.setFlag('crystal:' + r.id);

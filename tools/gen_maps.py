@@ -49,7 +49,7 @@ OVERWORLD = dict(
             "TTTTTTTTTTTTTTTTTTTT",
             "T..................T",
             "T...C....aa....C...T",
-            "T........c.........T",
+            "T......i.c..i......T",
             "T...U....__....U...T",
             "T.......____.......T",
             "T...C...____...C...T",
@@ -58,7 +58,7 @@ OVERWORLD = dict(
             "T........::........T",
             "T....b...::...b....T",
             "TTTTTTTTT::TTTTTTTTT"],
-            props={'c': dict(id='egida', item='egida', ox=32)}),
+            props={'c': dict(id='egida', item='egida', ox=32, appears_on='torches:santuario'), 'i': dict(group='santuario')}),
         (1, 0): dict(base='grass', trees=('tree_oak', 'tree_dead'), rows=[
             "XXXXXXXXXXXXXXXXXXXX",
             "XXXXXXXXXXXXXXXXXXXX",
@@ -95,10 +95,11 @@ OVERWORLD = dict(
             "t........:::::::::::",
             "t..R.....:::::::::::",
             "t........::........t",
-            "t.t..m...::...t....t",
+            "t.tn.m...::...t....t",
             "t........::....b...t",
             "t...t....::........t",
-            "TTTTTTTTT::TTTTTTTTT"]),
+            "TTTTTTTTT::TTTTTTTTT"],
+            props={'n': dict(id='lv3', group='vigilia')}),
         (1, 1): dict(base='grass', trees=('tree_oak', 'tree_dark'), rows=[
             "TTTTTTTTT::TTTTTTTTT",
             "T........::....T...T",
@@ -121,12 +122,12 @@ OVERWORLD = dict(
             "T,,T,,,,,::,,,,,,t,T",
             "T,,,,,,t,::,,,,,,,,T",
             "T,m,,,,,,::,,T,,,,,T",
-            "T,,,,t,,,::,,,,,m,,T",
-            "T,,,,,,,,::,,,,,,,,T",
-            "T,T,,,b,,::,b,,,t,,T",
+            "Tbbbbt,,,::,,,,,m,,T",
+            "Tbdb,,,,,::,,,,,,,,T",
+            "Tbbb,,b,,::,b,,,t,,T",
             "T,,,,,,,,::,,,,,,,,T",
             "TTTTTTTTT::TTTTTTTTT"],
-            props={'4': dict(type='npc', who='oswin')}),
+            props={'4': dict(type='npc', who='oswin'), 'd': dict(item='muneca')}),
         (0, 2): dict(base='grass', trees=('tree_oak', 'tree_dark'), rows=[
             "TTTTTTTTT::TTTTTTTTT",
             "T........::........T",
@@ -138,9 +139,9 @@ OVERWORLD = dict(
             "T.~~.~~~.....s.....T",
             "T........b.........T",
             "T..m.........T..b..T",
-            "T........T.........T",
+            "T.....n..T.........T",
             "TTTTTTTTTTTTTTTTTTTT"],
-            props={'7': dict(type='chest', id='lago', item='heart', hidden=True, ground='grass'),
+            props={'7': dict(type='chest', id='lago', item='piece', hidden=True, ground='grass'), 'n': dict(id='lv2', group='vigilia'),
                    's': dict(text='sign_lago')}),
         (1, 2): dict(base='grass', trees=('tree_oak', 'tree_oak'), rows=[
             "TTTTTTTTT::TTTTTTTTT",
@@ -165,11 +166,12 @@ OVERWORLD = dict(
             "T,,,,,,,,::,,,,,m,,T",
             "::::::::::::,,,,,T,T",
             ":::::::::::,,,b,,,,T",
-            "T,,t,,,,,,,,,,,T,,,T",
-            "T,,,,,m,,S,,,t,,,,,T",
-            "T,T,,,,,,,,b,,,,,,,T",
+            "T,,,,,,,,,,,,,,zzz,T",
+            "T,,n,,m,,S,,,t,z7z,T",
+            "T,T,,,,,,,,b,,,zzz,T",
             "T,,,,t,,T,,,,,,T,,,T",
-            "TTTTTTTTTTTTTTTTTTTT"]),
+            "TTTTTTTTTTTTTTTTTTTT"],
+            props={'n': dict(id='lv1', group='vigilia'), '7': dict(type='chest', id='zarzal', item='piece', ground='fgrass')}),
     })
 
 # ------------------------------------------------------------------ CRIPTA
@@ -179,7 +181,7 @@ CRIPTA = dict(
     screens={
         (0, 0): dict(base='dfloor', rows=[
             W20,
-            "#..I.....c......I..#",
+            "#..I.....c..M...I..#",
             "#..................#",
             "#pppppppppppppxxppp#",
             "#pppppppppppppxxppp#",
@@ -190,7 +192,7 @@ CRIPTA = dict(
             "#..................#",
             "#..................#",
             "#########..#########"],
-            props={'c': dict(id='bosskey', item='bossKey'), 'x': dict(id='b_abismo', hidden=True)}),
+            props={'c': dict(id='bosskey', item='bossKey'), 'x': dict(id='b_abismo', opens_on='mill:m1'), 'M': dict(id='m1')}),
         (1, 0): dict(base='dred', rows=[
             W20,
             "#rrrrrrrrrrrrrrrrrr#",
@@ -218,7 +220,7 @@ CRIPTA = dict(
             "#..................#",
             "#..................#",
             "#########55#########"],
-            props={'c': dict(id='vendaval', item='vendaval', appears_on='clear:2,0'),
+            props={'c': dict(id='vendaval', item='vendaval', appears_on='clear:cripta:2,0'),
                    '5': dict(type='door', kind='bars', ambush=True)}),
         (0, 1): dict(base='dfloor', rows=[
             "#########..#########",
@@ -448,7 +450,13 @@ def build(spec):
             elif c == 'Z':
                 add('boss', x, y)
             elif c in 'iI':
-                add('torch', x, y, id=uid, lit=(c == 'I'), group=pr.get('group'))
+                add('torch', x, y, id=pr.get('id', uid), lit=(c == 'I'), group=pr.get('group'))
+            elif c == 'n':      # farolillo de la Vigilia (se enciende con Brasa)
+                add('torch', x, y, id=pr.get('id', uid), lit=False, group=pr.get('group'), sprite='lantern')
+            elif c == 'M':      # molino de viento (interruptor de Vendaval)
+                add('windmill', x, y, id=pr.get('id', uid))
+            elif c == 'd':      # objeto de misión tirado en el suelo
+                add('qitem', x, y, id=pr.get('id', uid), item=pr.get('item'))
             elif c in SIMPLE:
                 pr.setdefault('id', uid)
                 add(SIMPLE[c], x, y, **pr)

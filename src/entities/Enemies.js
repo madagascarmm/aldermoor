@@ -84,7 +84,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.body.enable = false;
     Sfx.play('kill');
     this.scene.boom(this.body.center.x, this.body.center.y);
-    this.scene.dropLoot(this.body.center.x, this.body.center.y, 'enemy');
+    this.scene.dropLoot(this.body.center.x, this.body.center.y, 'enemy', this);
     this.scene.tweens.add({
       targets: this, alpha: 0, scale: 0.4, duration: 180,
       onComplete: () => { this.scene.onEnemyDead(this); this.destroy(); },

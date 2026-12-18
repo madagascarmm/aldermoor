@@ -82,7 +82,8 @@ export default class Magic {
     const p = this.scene.player;
     const [dx, dy] = dirVec(p.dir);
     const f = p.feet;
-    const s = this.shots.create(f.x + dx * 34, f.y - 22 + dy * 30, sp.shot);
+    // De lado sale a la altura de los pies para no rozar la fila de casillas de arriba
+    const s = this.shots.create(f.x + dx * 34, f.y - (dx ? 16 : 22) + dy * 30, sp.shot);
     s.play(sp.shot + '-fly');
     s.setRotation(Math.atan2(dy, dx));
     s.body.setCircle(12, s.width / 2 - 12, s.height / 2 - 12);

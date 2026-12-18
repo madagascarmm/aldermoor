@@ -6,6 +6,8 @@ import { Sfx } from '../sfx.js';
 import { ENEMY_CLASSES } from '../entities/Enemies.js';
 import Boss from '../entities/Boss.js';
 
+const BOSSES = { boss: Boss };
+
 export default class Rooms {
   constructor(scene) {
     this.scene = scene;
@@ -30,16 +32,20 @@ export default class Rooms {
     this.entered();
   }
 
+  /** Bandera de sala despejada, con el nombre del mapa. */
+  clearFlag(key = this.key) { return `clear:${this.scene.mapKey}:${key}`; }
+
   spawn(key) {
     const scene = this.scene;
-    if (Save.flag('clear:' + key)) return;
+    if (Save.flag(this.clearFlag(key))) return;
     const rect = this.rect(...key.split(',').map(Number));
     for (const sp of scene.objects.enemySpawns[key] || []) {
-      const e = sp.kind === 'boss' ? new Boss(scene, sp.x, sp.y - 40) : new ENEMY_CLASSES[sp.kind](scene, sp.x, sp.y - 10);
+      const Cls = BOSSES[sp.kind] || ENEMY_CLASSES[sp.kind];
+      const e = new Cls(scene, sp.x, sp.y - (BOSSES[sp.kind] ? 40 : 10));
       e.roomKey = key;
       e.room = rect;
       scene.enemies.add(e);
-      if (sp.kind === 'boss') scene.boss = e;
+      if (BOSSES[sp.kind]) scene.boss = e;
     }
   }
 
@@ -55,7 +61,7 @@ export default class Rooms {
     if (r.rx !== this.rx || r.ry !== this.ry) { this.slide(r); return; }
 
     // Emboscada: las rejas se cierran cuando el héroe ya está dentro
-    if (!this.ambushOn && !Save.flag('clear:' + this.key)) {
+    if (!this.ambushOn && !Save.flag(this.clearFlag())) {
       const doors = this.scene.objects.ambushDoors(this.key);
       if (doors.length && this.alive().length) {
         const inner = this.rect();
@@ -101,6 +107,7 @@ export default class Rooms {
     const p = scene.player;
     Save.visit(scene.mapKey, this.key);
     scene.objects.resetBlocks(this.key);
+    scene.objects.roomEnter(this.key);
     // Puntos de control: la aldea y la entrada de cada mazmorra
     if (scene.mapKey === 'overworld' && this.key === '1,2') S.checkpoint = { map: 'overworld', spawn: 'start' };
     S.map = scene.mapKey; S.x = Math.round(p.x); S.y = Math.round(p.y); S.dir = p.dir;
@@ -114,9 +121,9 @@ export default class Rooms {
   check() {
     if (this.alive().length) return;
     const doors = this.scene.objects.ambushDoors(this.key);
-    if (doors.length && !Save.flag('clear:' + this.key)) {
+    if (doors.length && !Save.flag(this.clearFlag())) {
       this.ambushOn = false;
-      this.scene.time.delayedCall(300, () => { Sfx.play('secret'); this.scene.setFlag('clear:' + this.key); });
+      this.scene.time.delayedCall(300, () => { Sfx.play('secret'); this.scene.setFlag(this.clearFlag()); });
     }
   }
 }

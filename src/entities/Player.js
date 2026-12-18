@@ -100,6 +100,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     const [ang, fx, fy] = { right: [0, false, false], left: [0, true, false], down: [90, false, true], up: [-90, false, true] }[this.dir];
     if (this.slash) this.slash.destroy();
     const s = this.scene.add.sprite(this.x, this.y, 'slash', 0).setAngle(ang).setFlip(fx, fy);
+    if (Save.data.gear.sword >= 2) s.setTint(0xffd890);   // espada templada: estela dorada
     s.play('slash');
     s.once('animationcomplete', () => { s.destroy(); if (this.slash === s) this.slash = null; });
     this.slash = s;

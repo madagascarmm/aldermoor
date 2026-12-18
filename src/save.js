@@ -1,22 +1,61 @@
 // Guardado de partida en LocalStorage.
+//
+// Versión 2: llaves, mapa y llave del jefe se guardan por mazmorra; las banderas
+// de salas y jefes llevan el nombre del mapa (clear:cripta:1,0); hay piezas de
+// corazón, equipo (gancho, nivel de espada) y objetos de misión.
+// Las partidas de la versión 1 se convierten al cargarlas.
 import { PLAYER } from './config.js';
 
-const KEY = 'aldermoor.save.v1';
+const KEY = 'aldermoor.save.v1';   // misma clave: así "Continuar" encuentra las partidas antiguas
 
 function fresh() {
   return {
-    v: 1,
+    v: 2,
     map: 'overworld', spawn: 'start', x: null, y: null, dir: 'down',
     hp: PLAYER.startHp, maxHp: PLAYER.startHp,
     mana: PLAYER.startMana, maxMana: PLAYER.startMana,
     spells: [], spell: null,
-    keys: 0,
-    items: { map: false, bossKey: false },
+    keys: {},                     // { cripta: 1 }
+    dmap: {},                     // mapa de mazmorra conseguido { cripta: true }
+    bossKey: {},                  // llave del jefe { cripta: true }
+    gear: { gancho: false, sword: 1 },
+    heartPieces: 0,               // 0-3; con 4 se forma un contenedor
+    qi: { muneca: false, placas: 0 },   // objetos de misión
     fragments: 0,
     flags: {},                    // cofres, puertas, puzles, diálogos...
     visited: {},                  // { mapa: ['1,2', ...] }
     checkpoint: { map: 'overworld', spawn: 'start' },
   };
+}
+
+/** Convierte una partida de la versión 1. */
+function migrate(old) {
+  const d = Object.assign(fresh(), old, { v: 2 });
+  d.keys = { cripta: typeof old.keys === 'number' ? old.keys : 0 };
+  const items = old.items || {};
+  d.dmap = { cripta: !!items.map };
+  d.bossKey = { cripta: !!items.bossKey };
+  delete d.items;
+  d.flags = {};
+  const done = old.fragments >= 1;
+  for (const [f, v] of Object.entries(old.flags || {})) {
+    // La Cripta ha cambiado de forma: sus puzles no se conservan
+    if (f.includes('cripta:') || f.startsWith('clear:') || f.startsWith('reveal:')) continue;
+    if (f === 'got:container' || f === 'got:fragment') continue;
+    d.flags[f] = v;
+  }
+  if (done) {
+    d.flags['done:cripta'] = true;
+    d.flags['got:cripta:container'] = true;
+    d.flags['got:cripta:fragment'] = true;
+  }
+  // Revelación ya no se regala: quien la tenía la conserva y la misión de Oswin cuenta como hecha
+  if ((old.spells || []).includes('revelacion')) { d.flags['q:oswin:start'] = true; d.flags['q:oswin:done'] = true; }
+  if (old.map === 'cripta') { d.map = 'overworld'; d.spawn = 'from_cripta'; d.x = d.y = null; }
+  d.checkpoint = { map: 'overworld', spawn: d.map === 'overworld' && d.spawn === 'from_cripta' ? 'from_cripta' : 'start' };
+  d.visited = Object.assign({}, old.visited);
+  delete d.visited.cripta;
+  return d;
 }
 
 function storage() {
@@ -42,9 +81,13 @@ export const Save = {
     if (!s) return false;
     try {
       const raw = JSON.parse(s.getItem(KEY));
-      if (!raw || raw.v !== 1) return false;
-      this.data = Object.assign(fresh(), raw);
-      this.data.items = Object.assign({ map: false, bossKey: false }, raw.items);
+      if (!raw) return false;
+      if (raw.v === 1) { this.data = migrate(raw); this.write(); return true; }
+      if (raw.v !== 2) return false;
+      const f = fresh();
+      this.data = Object.assign(f, raw);
+      this.data.gear = Object.assign(f.gear, raw.gear);
+      this.data.qi = Object.assign(fresh().qi, raw.qi);
       return true;
     } catch (e) {
       return false;

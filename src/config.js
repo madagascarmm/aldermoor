@@ -77,8 +77,13 @@ export const ROOM_NAMES = {
     '0,2': 'Armería',          '1,2': 'Vestíbulo',
   },
 };
-export const MAP_TITLES = { overworld: 'Aldermoor', cripta: 'Cripta de las Brasas' };
-export const BOSS_ROOM = { cripta: '1,0' };
+// Mazmorras: sala del jefe, punto de salida en el supramundo y objeto del fragmento
+export const DUNGEONS = {
+  cripta: { title: 'Cripta de las Brasas', boss: '1,0', exit: 'from_cripta', fragment: 'fragment_brasa' },
+};
+export const MAP_TITLES = { overworld: 'Aldermoor' };
+export const BOSS_ROOM = {};
+Object.entries(DUNGEONS).forEach(([k, d]) => { MAP_TITLES[k] = d.title; BOSS_ROOM[k] = d.boss; });
 
 export const FONT_TITLE = 'Cinzel, Georgia, serif';
 export const FONT_TEXT = 'Alegreya, Georgia, serif';

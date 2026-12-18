@@ -8,7 +8,8 @@ const SHEETS = [
   ['npc_lina', 'sprites/npc_lina.png', 96, 96], ['npc_tobias', 'sprites/npc_tobias.png', 96, 96],
   ['npc_oswin', 'sprites/npc_oswin.png', 96, 96],
   ['slime', 'sprites/slime.png', 64, 64], ['bat', 'sprites/bat.png', 64, 64],
-  ['torch', 'sprites/torch.png', 64, 96], ['candle', 'sprites/candle.png', 48, 88], ['crystal', 'sprites/crystal.png', 64, 64],
+  ['torch', 'sprites/torch.png', 64, 96], ['candle', 'sprites/candle.png', 48, 88], ['lantern', 'sprites/lantern.png', 64, 96],
+  ['windmill', 'sprites/windmill.png', 64, 96], ['crystal', 'sprites/crystal.png', 64, 64],
   ['plate', 'sprites/plate.png', 64, 64], ['chest', 'sprites/chest.png', 64, 64], ['fog', 'sprites/fog.png', 64, 64],
   ['fire', 'sprites/fire.png', 48, 48], ['bossfire', 'sprites/bossfire.png', 48, 48],
   ['wind', 'sprites/wind.png', 64, 64], ['slash', 'sprites/slash.png', 128, 128], ['boom', 'sprites/boom.png', 64, 64],
@@ -91,6 +92,8 @@ export default class BootScene extends Phaser.Scene {
     loop('bat-fly', 'bat', 0, 3, 14);
     loop('torch-lit', 'torch', 1, 4, 10);
     loop('candle-lit', 'candle', 1, 4, 12);
+    loop('lantern-lit', 'lantern', 1, 4, 6);
+    loop('windmill-spin', 'windmill', 0, 3, 14);
     loop('fog-drift', 'fog', 0, 1, 2);
     loop('fire-fly', 'fire', 0, 3, 16);
     loop('bossfire-fly', 'bossfire', 0, 3, 16);

@@ -2,7 +2,7 @@
 import { GAME_W, GAME_H, HUD_H, VIEW_W, VIEW_H, SPELLS, SPELL_ORDER, ROOM_NAMES, MAP_TITLES, BOSS_ROOM, FONT_TITLE, FONT_TEXT } from '../config.js';
 import { Save } from '../save.js';
 import { Sfx } from '../sfx.js';
-import { mainObjective, sideObjectives } from '../data/objectives.js';
+import { mainObjective, quests } from '../data/objectives.js';
 
 const JustDown = Phaser.Input.Keyboard.JustDown;
 const GOLD = 0xe6c46e;
@@ -198,11 +198,16 @@ export default class UIScene extends Phaser.Scene {
     this.spellLabel.setText(sp ? `${sp.name}\n${sp.cost} maná` : (S.spells.length ? '' : 'Sin magia'));
     this.spellLabel.setLineSpacing(-4);
 
-    this.keyText.setText('×' + S.keys);
-    this.keyIcon.setAlpha(S.keys ? 1 : 0.35);
-    this.keyText.setAlpha(S.keys ? 1 : 0.45);
-    this.bossKeyIcon.setAlpha(S.items.bossKey ? 1 : 0.14);
-    this.mapIcon.setAlpha(S.items.map ? 1 : 0.14);
+    // Llaves, llave del jefe y mapa: solo dentro de una mazmorra, y son de esa mazmorra
+    const m = this.world.mapKey;
+    const inDungeon = !!m && m !== 'overworld';
+    const keys = (S.keys[m] || 0);
+    [this.keyIcon, this.keyText, this.bossKeyIcon, this.mapIcon].forEach((o) => o.setVisible(inDungeon));
+    this.keyText.setText('×' + keys);
+    this.keyIcon.setAlpha(keys ? 1 : 0.35);
+    this.keyText.setAlpha(keys ? 1 : 0.45);
+    this.bossKeyIcon.setAlpha(S.bossKey[m] ? 1 : 0.14);
+    this.mapIcon.setAlpha(S.dmap[m] ? 1 : 0.14);
     this.frags.forEach((f, i) => f.setAlpha(i < S.fragments ? 1 : 0.16));
   }
 
@@ -286,32 +291,39 @@ export default class UIScene extends Phaser.Scene {
     o.add(this.add.rectangle(0, 0, GAME_W, GAME_H, 0x08060e, 0.86).setOrigin(0));
     const title = (t, y) => o.add(this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '46px', color: '#f0d489' }).setOrigin(0.5));
     if (kind === 'pause') {
-      title('PAUSA', 100);
-      const label = (t, y) => o.add(this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '20px', color: '#e6c46e', letterSpacing: 3 }).setOrigin(0.5, 0));
-      let y = 160;
+      title('PAUSA', 70);
+      const label = (t, y) => o.add(this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '19px', color: '#e6c46e', letterSpacing: 3 }).setOrigin(0.5, 0));
+      const S = Save.data;
+      let y = 118;
       label('OBJETIVO', y);
-      const main = this.add.text(GAME_W / 2, y + 34, mainObjective(Save.data, this.world.mapKey), {
-        fontFamily: FONT_TEXT, fontSize: '27px', color: '#ffffff', align: 'center', wordWrap: { width: 920 },
+      const main = this.add.text(GAME_W / 2, y + 30, mainObjective(S, this.world.mapKey), {
+        fontFamily: FONT_TEXT, fontSize: '25px', color: '#ffffff', align: 'center', wordWrap: { width: 980 },
       }).setOrigin(0.5, 0);
       o.add(main);
-      y += 34 + main.height + 26;
-      const side = sideObjectives(Save.data);
-      if (side.length) {
-        label('SECUNDARIOS', y);
-        y += 34;
-        side.forEach((t) => {
-          const tx = this.add.text(GAME_W / 2, y, t, { fontFamily: FONT_TEXT, fontSize: '22px', color: '#d9cfe6', align: 'center', wordWrap: { width: 920 } }).setOrigin(0.5, 0);
-          o.add(tx);
-          y += tx.height + 8;
-        });
-        y += 18;
+      y += 30 + main.height + 22;
+      const { active, done } = quests(S);
+      label('MISIONES', y);
+      y += 30;
+      if (!active.length) {
+        o.add(this.add.text(GAME_W / 2, y, 'Ninguna en curso. Habla con la gente de Brezal y de los caminos.', { fontFamily: FONT_TEXT, fontStyle: 'italic', fontSize: '20px', color: '#a89fc0' }).setOrigin(0.5, 0));
+        y += 30;
       }
+      active.forEach((t) => {
+        const tx = this.add.text(GAME_W / 2, y, '– ' + t, { fontFamily: FONT_TEXT, fontSize: '20px', color: '#e8e0f4', align: 'center', wordWrap: { width: 1040 } }).setOrigin(0.5, 0);
+        o.add(tx);
+        y += tx.height + 6;
+      });
+      const extra = [`Piezas de corazón: ${S.heartPieces}/4`];
+      if (done.length) extra.push('Completadas: ' + done.join(', '));
+      const ex = this.add.text(GAME_W / 2, y + 6, extra.join('   ·   '), { fontFamily: FONT_TEXT, fontStyle: 'italic', fontSize: '19px', color: '#a89fc0', align: 'center', wordWrap: { width: 1040 } }).setOrigin(0.5, 0);
+      o.add(ex);
+      y += ex.height + 26;
       const g = this.add.graphics();
       g.lineStyle(1, 0x6a5a8a, 1).lineBetween(GAME_W / 2 - 360, y, GAME_W / 2 + 360, y);
       o.add(g);
       y += 22;
       label('CONTROLES', y);
-      y += 40;
+      y += 36;
       const lines = [
         ['WASD / Flechas', 'Moverse'], ['L / F', 'Lanzar hechizo'],
         ['Espacio / J', 'Espada'], ['1-4 / Q', 'Cambiar hechizo'],
@@ -319,7 +331,7 @@ export default class UIScene extends Phaser.Scene {
         ['M', 'Mapa'], ['Esc / P', 'Pausa'],
       ];
       lines.forEach(([k, v], i) => {
-        const cx = i % 2 ? 900 : 420, ly = y + Math.floor(i / 2) * 36;
+        const cx = i % 2 ? 900 : 420, ly = y + Math.floor(i / 2) * 31;
         o.add(this.add.text(cx - 14, ly, k, { fontFamily: FONT_TITLE, fontSize: '20px', color: '#e6c46e' }).setOrigin(1, 0.5));
         o.add(this.add.text(cx + 14, ly, v, { fontFamily: FONT_TEXT, fontSize: '22px', color: '#f2ecff' }).setOrigin(0, 0.5));
       });
@@ -340,7 +352,7 @@ export default class UIScene extends Phaser.Scene {
     title(MAP_TITLES[mapKey] || 'Mapa', 130);
     const names = ROOM_NAMES[mapKey] || {};
     const visited = S.visited[mapKey] || [];
-    const hasMap = dungeon && S.items.map;
+    const hasMap = dungeon && S.dmap[mapKey];
     const cw = 290, ch = 150, gap = 12;
     const x0 = GAME_W / 2 - (cw * 3 + gap * 2) / 2, y0 = 210;
     const g = this.add.graphics();

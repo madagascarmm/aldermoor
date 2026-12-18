@@ -19,50 +19,89 @@ export const NPCS = {
       if (S.fragments === 0) {
         return {
           pages: [
-            'Las zarzas del camino del este arden con facilidad. Cruza el bosque de Sauceumbrío hacia el norte y llegarás a Piedralba.',
-            'En el bosque vive Oswin, un viejo monje de la Vigilia. Habla con él: ve cosas que los demás no vemos.',
+            'Las zarzas del camino del este arden con facilidad. Cruza el bosque de Sauceumbrío hacia el norte y llegarás a las ruinas de Piedralba. La cripta está bajo el arco.',
+            'Y si te sobra el tiempo, ayuda a la gente del camino. Oswin, el ermitaño del bosque, sabía cosas que ni yo sé.',
           ],
         };
       }
-      return {
-        pages: [
-          '¡El Fragmento de la Brasa! Puedo sentir su calor desde aquí... y también el dolor de Caldric. Le has dado descanso.',
-          'Quedan dos: el del Vendaval, en la torre de las cumbres del norte, y el de la Vigilia, en las catacumbas bajo el pantano. Los caminos hacia ellos aún están cerrados por la niebla.',
-          'Descansa, Aren. Mientras tanto, la tierra guarda más secretos: el viejo santuario tras la niebla del oeste, y el lago que solo los monjes sabían mirar.',
-        ],
-        flag: 'talk:maelis_frag',
-      };
+      if (!S.flags['talk:maelis_frag']) {
+        return {
+          pages: [
+            '¡El Fragmento de la Brasa! Puedo sentir su calor desde aquí... y también el dolor de Caldric. Le has dado descanso.',
+            'El siguiente es el del Vendaval. La Orden lo guardó en una torre, en las Cumbres, al este de Sauceumbrío Norte. Un remolino de ceniza cierra el camino... pero ahora el viento te obedece.',
+          ],
+          flag: 'talk:maelis_frag',
+        };
+      }
+      return { pages: ['La Torre del Vendaval está al este de Sauceumbrío Norte. Que el viento te sea leal, Aren.'] };
     },
   },
   bruna: {
     name: 'Bruna',
     talk(S) {
-      if (S.fragments > 0) return { pages: ['Esa hoja ha visto fuego de verdad, ¿eh? Tráela cuando quieras y le saco el filo.'] };
-      return {
-        pages: [
-          'Esa es la espada de Edric. Cuídala. Golpea con ESPACIO y no te quedes plantado delante de un enemigo.',
-          'Mantén SHIFT para alzar el escudo: para lo que venga de frente, pero no lo que venga por la espalda.',
-          'A los Caballeros Huecos no les entra la espada de cara. Rodéalos... o quémalos.',
-        ],
-      };
+      if (!S.flags['q:bruna:start']) {
+        return {
+          pages: [
+            'Esa es la espada de Edric. Cuídala. Golpea con ESPACIO y no te quedes plantado delante de un enemigo. Con SHIFT alzas el escudo.',
+            'A los Caballeros Huecos no les entra la espada de cara. Rodéalos... o quémalos.',
+            'Y escucha: su armadura es acero de la vieja Orden. Tráeme tres placas de esos caballeros y templaré tu hoja como se hacía antes.',
+          ],
+          flag: 'q:bruna:start',
+        };
+      }
+      if (!S.flags['q:bruna:done']) {
+        if (S.qi.placas >= 3) {
+          return {
+            pages: ['¡Tres placas! Dame la espada... [Bruna trabaja el acero toda la tarde]', 'Ya está. Corta más hondo y no se mella. Edric no la reconocería.'],
+            give: 'espada', flag: 'q:bruna:done',
+          };
+        }
+        return { pages: [`Llevas ${S.qi.placas} de 3 placas de acero hueco. Los caballeros rondan la Puerta de Cuervonegro, las ruinas de Piedralba y el Claro de Ceniza.`] };
+      }
+      return { pages: ['¿Qué tal corta? Ya te dije que el acero viejo era otra cosa.'] };
     },
   },
   lina: {
     name: 'Lina',
     talk(S) {
-      if (S.flags['chest:lago']) return { pages: ['¿Encontraste el tesoro del lago? ¡Lo sabía! ¡Sabía que había algo!'] };
-      return {
-        pages: [
-          'En el lago del oeste hay una lengua de tierra que se mete en el agua. Mi abuelo decía que al final hay un tesoro que solo ven los monjes.',
-          'Yo he mirado mil veces y no hay nada. Pero los monjes veían cosas raras, ¿no?',
-        ],
-      };
+      if (!S.flags['q:lina:start']) {
+        return {
+          pages: [
+            '¡Un cuervo enorme se ha llevado a Pip, mi muñeca! Voló hacia el norte, al bosque de Sauceumbrío.',
+            'Los cuervos esconden cosas entre los arbustos... ¿me ayudas a buscarla? Te daré mi tesoro.',
+          ],
+          flag: 'q:lina:start',
+        };
+      }
+      if (!S.flags['q:lina:done']) {
+        if (S.qi.muneca) {
+          return { pages: ['¡PIP! ¡La has encontrado! Toma, mi tesoro. Lo encontré en el pozo y brilla como un corazón.'], give: 'piece', flag: 'q:lina:done' };
+        }
+        return { pages: ['Pip tiene el pelo amarillo y un vestido rojo. El cuervo voló al bosque del norte, al de Sauceumbrío.'] };
+      }
+      if (!S.flags['chest:lago']) {
+        return {
+          pages: [
+            'En el lago del oeste hay una lengua de tierra que se mete en el agua. Mi abuelo decía que al final hay un tesoro que solo ven los monjes.',
+            'Yo he mirado mil veces y no hay nada. Pero los monjes veían cosas raras, ¿no?',
+          ],
+        };
+      }
+      return { pages: ['Pip dice que eres el mejor escudero del reino. Y Pip nunca miente.'] };
     },
   },
   tobias: {
     name: 'Guardia Tobías',
     talk(S) {
-      if (S.fragments > 0) return { pages: ['Dicen que la ceniza cae más fina desde ayer. No sé qué has hecho, escudero, pero sigue haciéndolo.'] };
+      if (has(S, 'vendaval') && !S.flags['chest:egida']) {
+        return {
+          pages: [
+            'Ese viento que llevas... con él podrías abrirte paso por la niebla del Claro de Ceniza, al oeste.',
+            'Detrás está el Santuario Olvidado. Dicen que su altar solo se abre cuando arden los dos braseros que lo guardan.',
+          ],
+        };
+      }
+      if (S.fragments > 0) return { pages: ['Dicen que la ceniza cae más fina desde que volviste. No sé qué has hecho, escudero, pero sigue haciéndolo.'] };
       return {
         pages: [
           'Alto. Al norte está la Puerta de Cuervonegro. Lleva sellada trescientos años y así debe seguir.',
@@ -75,19 +114,30 @@ export const NPCS = {
   oswin: {
     name: 'Oswin',
     talk(S) {
-      if (!has(S, 'revelacion')) {
+      if (!S.flags['q:oswin:start']) {
         return {
           pages: [
-            'Hueles a brasa. Maelis te envía, entonces. Bien. Yo fui monje de la Vigilia cuando aún quedaban monjes.',
-            'Los constructores de la Cripta escondieron lo importante donde los ojos no llegan. Puentes que no se ven. Cofres que no están... hasta que miras bien.',
-            'Te enseñaré a mirar. Cuando un camino parezca terminar en el vacío, usa esto.',
+            'Hueles a brasa. Maelis te envía, entonces. Yo fui monje de la Vigilia, cuando aún quedaban monjes.',
+            'La Orden dejó tres farolillos de piedra guardando estas tierras: uno en este bosque, al sur; otro junto al Lago del Espejo; otro en el Claro de Ceniza. Llevan siglos apagados.',
+            'Enciéndelos con tu fuego y te enseñaré a mirar como miraban los monjes.',
           ],
-          give: 'revelacion',
+          flag: 'q:oswin:start',
         };
       }
-      if (S.fragments === 0) {
-        return { pages: ['Las ruinas están al norte. Bajo el arco hay una escalera. Y recuerda: donde no veas camino, mira otra vez.'] };
+      if (!S.flags['q:oswin:done']) {
+        if (S.flags['torches:vigilia']) {
+          return {
+            pages: [
+              'Los tres arden. Hacía trescientos años que no sentía esa luz.',
+              'Te enseñaré a mirar. Donde un camino parezca terminar, donde un cofre no esté... usa esto.',
+            ],
+            give: 'revelacion', flag: 'q:oswin:done',
+          };
+        }
+        const n = ['lv1', 'lv2', 'lv3'].filter((id) => S.flags['torch:' + id]).length;
+        return { pages: [`Arden ${n} de los 3 farolillos. Recuerda: uno en el sur de este bosque, otro junto al Lago del Espejo y otro en el Claro de Ceniza.`] };
       }
+      if (S.fragments === 0) return { pages: ['Las ruinas de Piedralba están al norte. Bajo el arco hay una escalera.'] };
       return { pages: ['Un fragmento. Hace trescientos años que nadie sostenía uno. Guárdalo lejos de la niebla.'] };
     },
   },
@@ -124,12 +174,13 @@ export const TEXTS = {
     name: '',
     pages: [
       'El fragmento late en tu mano como un corazón pequeño. Uno de tres.',
-      'En el centro de la sala se abre un portal de luz. Te llevará fuera de la cripta: lleva el fragmento a Maelis, en Brezal.',
+      'En el centro de la sala se abre un portal de luz. Te llevará fuera de la mazmorra: lleva el fragmento a Maelis, en Brezal.',
     ],
   },
 };
 
-// Objetos: icono = frame de assets/ui/items.png (o de spells.png si spell: true)
+// Objetos: icono = frame de assets/ui/items.png (o de spells.png si spell: true).
+// pages puede ser una función de la partida.
 export const ITEMS = {
   brasa: {
     spell: true, icon: 0,
@@ -141,15 +192,24 @@ export const ITEMS = {
   },
   vendaval: {
     spell: true, icon: 1,
-    pages: ['¡Has aprendido VENDAVAL!\nUna ráfaga que empuja y aturde, disipa la niebla de ceniza, mueve bloques a distancia... y apaga el fuego.'],
+    pages: ['¡Has aprendido VENDAVAL!\nUna ráfaga que empuja y aturde, disipa la niebla de ceniza, mueve bloques y molinos a distancia... y apaga el fuego.'],
   },
   egida: {
     spell: true, icon: 3,
     pages: ['¡Has aprendido ÉGIDA!\nDurante unos segundos nada puede herirte. Gasta mucho maná: úsala cuando no haya otra salida.'],
   },
-  map: { icon: 2, pages: ['¡Has encontrado el MAPA de la Cripta!\nPulsa M para ver todas las salas.'] },
-  key: { icon: 0, pages: ['¡Una LLAVE PEQUEÑA!\nAbre una puerta con cerradura.'] },
-  bossKey: { icon: 1, pages: ['¡La LLAVE DEL JEFE!\nAbre la Cámara del Guardián.'] },
+  map: { icon: 2, pages: ['¡Has encontrado el MAPA de la mazmorra!\nPulsa M para ver todas las salas.'] },
+  key: { icon: 0, pages: ['¡Una LLAVE PEQUEÑA!\nAbre una puerta con cerradura de esta mazmorra.'] },
+  bossKey: { icon: 1, pages: ['¡La LLAVE DEL JEFE!\nAbre la gran puerta de esta mazmorra.'] },
   heart: { icon: 4, pages: ['¡Un CONTENEDOR DE CORAZÓN!\nTu vida máxima aumenta en un corazón.'] },
-  fragment: { icon: 3, pages: ['¡Has obtenido el FRAGMENTO DE LA BRASA!\nUna esquirla del Sello del Alba. Arde sin quemar.'] },
+  piece: {
+    icon: 7,
+    pages: (S) => (S.heartPieces === 0
+      ? ['¡Una PIEZA DE CORAZÓN!\n¡Con esta ya tienes cuatro: se forma un corazón nuevo!']
+      : [`¡Una PIEZA DE CORAZÓN!\nLlevas ${S.heartPieces} de 4. Con cuatro piezas se forma un corazón nuevo.`]),
+  },
+  muneca: { icon: 8, pages: ['¡Has encontrado a PIP, la muñeca de Lina!\nLlévasela a Brezal.'] },
+  placa: { icon: 9, pages: (S) => [`Una PLACA DE ACERO HUECO (${S.qi.placas} de 3).${S.qi.placas >= 3 ? '\nLlévaselas a Bruna, en Brezal.' : ''}`] },
+  espada: { icon: 11, pages: ['¡ESPADA TEMPLADA!\nTu espada hace más daño: 3 en lugar de 2.'] },
+  fragment_brasa: { icon: 3, pages: ['¡Has obtenido el FRAGMENTO DE LA BRASA!\nUna esquirla del Sello del Alba. Arde sin quemar.'] },
 };

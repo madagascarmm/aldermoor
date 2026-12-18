@@ -507,6 +507,49 @@ def flame(c, x, y, s, t, cols=((255, 120, 40), (255, 190, 70), (255, 244, 200)))
                 (x, y + 3 * s * k)], col, None)
 
 
+def gen_lantern():
+    """Farolillo de piedra de la Orden de la Vigilia. 0 apagado, 1-4 encendido."""
+    fr = []
+    for t in range(5):
+        c = C(64, 96)
+        st = (150, 150, 162)
+        c.ell(32, 88, 16, 5, (0, 0, 0, 70), None)
+        c.rr(20, 80, 44, 90, 3, sh(st, 0.85))
+        c.rr(26, 52, 38, 82, 3, st)
+        c.rr(16, 46, 48, 54, 3, sh(st, 0.9))
+        c.rr(19, 22, 45, 48, 4, (60, 56, 70))
+        if t:
+            c.glow(32, 35, 16, (140, 200, 255), 0.6)
+            r = random.Random(t)
+            c.ell(32, 36 + r.uniform(-1, 1), 6 + r.uniform(-0.6, 0.6), 8, (190, 226, 255), None)
+            c.ell(32, 37, 3, 4.5, (250, 254, 255), None)
+        c.rr(19, 22, 23, 48, 2, sh(st, 1.05)); c.rr(41, 22, 45, 48, 2, sh(st, 1.05))
+        c.poly([(12, 24), (32, 8), (52, 24)], sh(st, 1.1))
+        c.ell(32, 7, 3.5, 3.5, sh(st, 1.1))
+        c.poly([(28, 62), (32, 67), (36, 62), (32, 57)], None, (120, 170, 220), 1.2)
+        fr.append(c.out())
+    save(sheet(fr), 'lantern')
+
+
+def gen_windmill():
+    """Molino de viento: interruptor que solo se activa con Vendaval. 4 fotogramas girando."""
+    fr = []
+    for t in range(4):
+        c = C(64, 96)
+        c.ell(32, 89, 16, 5, (0, 0, 0, 70), None)
+        c.rr(18, 78, 46, 90, 3, (84, 80, 100))
+        c.rr(29, 34, 35, 82, 2, (110, 80, 56))
+        cx, cy = 32, 32
+        for k in range(4):
+            a = k * 90 + t * 22.5
+            tip = (cx + cos(a) * 25, cy + sin(a) * 25)
+            side = (cx + cos(a + 28) * 22, cy + sin(a + 28) * 22)
+            c.poly([(cx + cos(a - 8) * 4, cy + sin(a - 8) * 4), tip, side], (200, 232, 236) if k % 2 else (150, 210, 220))
+        c.ell(cx, cy, 5, 5, (196, 160, 72))
+        fr.append(c.out())
+    save(sheet(fr), 'windmill')
+
+
 def gen_slash():
     """Estela del tajo de espada (efecto aparte, se rota en el juego).
     Dibujada mirando a la derecha y barriendo en sentido horario."""
@@ -1027,6 +1070,32 @@ def gen_ui():
     c.ell(20, 25, 10, 10, (70, 140, 236)); c.rr(16, 8, 24, 17, 2, (190, 220, 246)); c.rr(15, 5, 25, 10, 2, (150, 110, 70))
     c.hl(16, 22, 3, 4, 130); fr.append(c.out())
     c = C(40, 40); heart(c, 20, 19, 0.8, (214, 56, 66)); c.hl(15, 14, 3, 2, 130); fr.append(c.out())
+    # 7: pieza de corazón (un cuarto)
+    c = C(40, 40); c.glow(20, 20, 14, (255, 150, 160), 0.45)
+    heart(c, 20, 19, 1.0, (70, 46, 60))
+    g = c.sub(); heart(g, 20, 19, 1.0, (214, 56, 66))
+    g.d.rectangle([20 * g.k, 0, 40 * g.k, 40 * g.k], fill=(0, 0, 0, 0)); g.d.rectangle([0, 19 * g.k, 40 * g.k, 40 * g.k], fill=(0, 0, 0, 0))
+    c.merge(g); heart(c, 20, 19, 1.0, None); c.line([(20, 9), (20, 34)], OUTL, 1.2, False); c.line([(5, 19), (35, 19)], OUTL, 1.2, False)
+    c.hl(13, 12, 3, 2, 130); fr.append(c.out())
+    # 8: muñeca de trapo de Lina
+    c = C(40, 40)
+    c.rr(13, 18, 27, 33, 5, (176, 80, 70)); c.ell(20, 13, 7.5, 7.5, (236, 214, 180))
+    c.chord(20, 12, 8, 8, 180, 360, (214, 160, 70)); c.ell(17.5, 14, 1.2, 1.2, OUTL, None); c.ell(22.5, 14, 1.2, 1.2, OUTL, None)
+    c.oline([(14, 21), (9, 27)], (236, 214, 180), 2.6, 1.1); c.oline([(26, 21), (31, 27)], (236, 214, 180), 2.6, 1.1)
+    c.line([(15, 26), (25, 26)], (240, 200, 110), 1.2, False); fr.append(c.out())
+    # 9: placa de acero hueco
+    c = C(40, 40); c.glow(20, 22, 10, (255, 120, 50), 0.4)
+    c.poly([(8, 10), (32, 8), (34, 24), (22, 34), (8, 26)], (110, 116, 138)); c.poly([(10, 12), (30, 10), (31, 18), (11, 20)], (150, 156, 178), None)
+    c.line([(14, 24), (19, 20), (24, 27)], (255, 140, 60), 1.3); c.poly([(8, 10), (32, 8), (34, 24), (22, 34), (8, 26)], None); fr.append(c.out())
+    # 10: gancho
+    c = C(40, 40)
+    c.oline([(8, 32), (22, 18)], (120, 90, 60), 4.2, 1.3)
+    for i in range(3): c.ell(24 + i * 2.2, 16 - i * 2.2, 2.2, 2.2, (170, 176, 196))
+    c.poly([(26, 8), (35, 5), (32, 14)], (214, 220, 236)); c.poly([(30, 14), (37, 17), (28, 20)], (214, 220, 236))
+    c.ell(29, 12, 3.4, 3.4, (196, 160, 72)); fr.append(c.out())
+    # 11: espada templada
+    c = C(40, 40); c.glow(20, 20, 15, (255, 200, 120), 0.5)
+    draw_sword(c, 10, 31, -45, 30, (255, 226, 170)); fr.append(c.out())
     save(sheet(fr), 'items', UI)
     save(fr[3].resize((64, 64), Image.LANCZOS), 'favicon', UI)
 
@@ -1083,7 +1152,7 @@ def main():
     save(human_sheet(BOSS, size=160), 'boss')
     for k, p in NPCS.items():
         save(human_sheet(p, cols=8), 'npc_' + k)
-    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
+    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_lantern(); gen_windmill(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
     print('sprites ok')
 
 

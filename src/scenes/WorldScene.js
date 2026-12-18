@@ -1,5 +1,5 @@
 // Escena principal: mapa, jugador, enemigos, puzles e interacción.
-import { TILE, HUD_H, VIEW_W, VIEW_H, PLAYER, DROPS, HEART_HEAL, VIAL_MANA, BOSS_ROOM } from '../config.js';
+import { TILE, HUD_H, VIEW_W, VIEW_H, PLAYER, DROPS, HEART_HEAL, VIAL_MANA, BOSS_ROOM, DUNGEONS } from '../config.js';
 import { Save } from '../save.js';
 import { Sfx } from '../sfx.js';
 import { NPCS, TEXTS, ITEMS } from '../data/dialogs.js';
@@ -171,12 +171,15 @@ export default class WorldScene extends Phaser.Scene {
       if (!Rect.Overlaps(r, new Rect(b.x - 6, b.y - 24, b.width + 12, b.height + 32))) return;
       e.lastSwing = p.swing;
       const c = { x: e.body.center.x, y: e.body.center.y - 16 };
-      const res = e.hurt(PLAYER.swordDamage, { x: f.x, y: f.y }, 'sword');
+      const res = e.hurt(this.swordDamage, { x: f.x, y: f.y }, 'sword');
       if (res === 'block') p.knock(e.body.center, 260, 120);
       else if (res === true) this.impact(c.x, c.y);
     });
     this.objects.swordHit(r);
   }
+
+  /** Daño de la espada según su temple (misión de Bruna). */
+  get swordDamage() { return Save.data.gear.sword >= 2 ? PLAYER.swordDamage + 1 : PLAYER.swordDamage; }
 
   /** Golpe que conecta: chispas, destello y una micro-pausa (hit-stop). */
   impact(x, y) {
@@ -237,15 +240,21 @@ export default class WorldScene extends Phaser.Scene {
   /** Recompensas del jefe (reaparecen si se salió sin recogerlas). */
   bossRewards() {
     const c = this.rooms.rect();
-    if (!Save.flag('got:container')) this.spawnPickup(c.centerX - 60, c.centerY, 'container');
-    if (!Save.flag('got:fragment')) this.spawnPickup(c.centerX + 60, c.centerY, 'fragment');
+    const m = this.mapKey;
+    if (!Save.flag(`got:${m}:container`)) this.spawnPickup(c.centerX - 60, c.centerY, 'container');
+    if (!Save.flag(`got:${m}:fragment`)) this.spawnPickup(c.centerX + 60, c.centerY, 'fragment');
   }
 
   roomHook() {
-    if (BOSS_ROOM[this.mapKey] === this.rooms.key && Save.flag('clear:' + this.rooms.key)) {
+    if (BOSS_ROOM[this.mapKey] === this.rooms.key && Save.flag(this.rooms.clearFlag())) {
       this.bossRewards();
-      if (Save.flag('got:fragment')) this.spawnPortal();
+      if (Save.flag(`got:${this.mapKey}:fragment`)) this.spawnPortal();
     }
+  }
+
+  /** Se ha completado un grupo de antorchas o farolillos. */
+  onGroupDone(g) {
+    if (g === 'vigilia') this.toast('Los tres farolillos de la Vigilia arden. Vuelve con Oswin.');
   }
 
   /** Portal de luz que aparece tras vencer al jefe: saca de la mazmorra. */
@@ -264,7 +273,7 @@ export default class WorldScene extends Phaser.Scene {
       lifespan: 900, scale: { start: 0.5, end: 0 }, alpha: { start: 0.9, end: 0 },
       tint: [0xffe6a0, 0xffffff], blendMode: 'ADD', frequency: 45,
     }).setDepth(y + 200);
-    this.objects.warps.push({ rect: new Rect(x - 45, y - 24, 90, 48), to: 'overworld', spawn: 'from_cripta' });
+    this.objects.warps.push({ rect: new Rect(x - 45, y - 24, 90, 48), to: 'overworld', spawn: DUNGEONS[this.mapKey].exit });
   }
 
   onPlayerDeath() {
@@ -284,7 +293,13 @@ export default class WorldScene extends Phaser.Scene {
   }
 
   // ================================================================ botín
-  dropLoot(x, y, source) {
+  dropLoot(x, y, source, enemy) {
+    const S = Save.data;
+    // Misión de Bruna: los Caballeros Huecos sueltan placas de acero
+    if (enemy && enemy.kind === 'knight' && Save.flag('q:bruna:start') && !Save.flag('q:bruna:done') && S.qi.placas < 3) {
+      this.spawnPickup(x, y, 'placa');
+      return;
+    }
     const [h, m] = DROPS[source];
     const r = Math.random();
     if (r < h) this.spawnPickup(x, y, 'heart');
@@ -292,9 +307,9 @@ export default class WorldScene extends Phaser.Scene {
   }
 
   spawnPickup(x, y, kind) {
-    const frame = { heart: 6, vial: 5, container: 4, fragment: 3 }[kind];
+    const frame = { heart: 6, vial: 5, container: 4, fragment: 3, piece: 7, muneca: 8, placa: 9 }[kind];
     const it = this.pickups.create(x, y, 'items', frame);
-    const special = kind === 'container' || kind === 'fragment';
+    const special = !['heart', 'vial'].includes(kind);
     it.kind = kind;
     it.life = special ? Infinity : 9000;
     it.setDepth(y + 14);
@@ -313,19 +328,29 @@ export default class WorldScene extends Phaser.Scene {
     const S = Save.data;
     const kind = it.kind;
     it.destroy();
-    if (kind === 'heart') { S.hp = Math.min(S.maxHp, S.hp + HEART_HEAL); Sfx.play('heart'); } else if (kind === 'vial') { S.mana = Math.min(S.maxMana, S.mana + VIAL_MANA); Sfx.play('mana'); } else if (kind === 'container') { Save.setFlag('got:container'); this.giveItem('heart'); } else if (kind === 'fragment') { Save.setFlag('got:fragment'); this.giveItem('fragment'); }
+    const m = this.mapKey;
+    if (kind === 'heart') { S.hp = Math.min(S.maxHp, S.hp + HEART_HEAL); Sfx.play('heart'); } else if (kind === 'vial') { S.mana = Math.min(S.maxMana, S.mana + VIAL_MANA); Sfx.play('mana'); } else if (kind === 'container') { Save.setFlag(`got:${m}:container`); this.giveItem('heart'); } else if (kind === 'fragment') { Save.setFlag(`got:${m}:fragment`); Save.setFlag('done:' + m); this.giveItem(DUNGEONS[m].fragment); } else this.giveItem(kind);
   }
 
   /** Entrega un objeto o hechizo con la pose de "objeto conseguido". */
   giveItem(id) {
     const S = Save.data;
     const it = ITEMS[id];
+    const m = this.mapKey;
+    // Algunos textos dependen de la partida: se calculan después de aplicar el objeto
     if (it.spell) this.magic.learn(id);
-    else if (id === 'map') S.items.map = true;
-    else if (id === 'key') S.keys++;
-    else if (id === 'bossKey') S.items.bossKey = true;
-    else if (id === 'heart') { S.maxHp += 2; S.hp = S.maxHp; } else if (id === 'fragment') { S.fragments++; S.hp = S.maxHp; }
+    else if (id === 'map') S.dmap[m] = true;
+    else if (id === 'key') S.keys[m] = (S.keys[m] || 0) + 1;
+    else if (id === 'bossKey') S.bossKey[m] = true;
+    else if (id === 'heart') { S.maxHp += 2; S.hp = S.maxHp; } else if (id === 'piece') {
+      S.heartPieces++;
+      if (S.heartPieces >= 4) { S.heartPieces = 0; S.maxHp += 2; S.hp = S.maxHp; }
+    } else if (id.startsWith('fragment')) { S.fragments++; S.hp = S.maxHp; } else if (id === 'muneca') S.qi.muneca = true;
+    else if (id === 'placa') S.qi.placas++;
+    else if (id === 'espada') S.gear.sword = 2;
+    else if (id === 'gancho') S.gear.gancho = true;
     Save.write();
+    const pages = typeof it.pages === 'function' ? it.pages(S) : it.pages;
 
     const p = this.player;
     this.cutscene = true;
@@ -334,12 +359,12 @@ export default class WorldScene extends Phaser.Scene {
     const icon = this.add.image(p.x, p.y - 70, it.spell ? 'spells' : 'items', it.icon).setScale(0.3).setDepth(99981);
     this.tweens.add({ targets: icon, scale: 1.25, duration: 350, ease: 'Back.out' });
     this.tweens.add({ targets: glow, scale: 0.55, alpha: 0.8, duration: 350 });
-    Sfx.play(id === 'fragment' ? 'win' : 'item');
-    this.ui.dialog('', it.pages, () => {
+    Sfx.play(id.startsWith('fragment') ? 'win' : 'item');
+    this.ui.dialog('', pages, () => {
       icon.destroy(); glow.destroy();
       p.release();
       this.cutscene = false;
-      if (id === 'fragment') {
+      if (id.startsWith('fragment')) {
         this.spawnPortal();
         this.ui.dialog(TEXTS.ending.name, TEXTS.ending.pages);
       }
@@ -369,7 +394,7 @@ export default class WorldScene extends Phaser.Scene {
       const npc = NPCS[r.p.who];
       const d = npc.talk(S);
       this.ui.dialog(npc.name, d.pages, () => {
-        if (d.flag && !Save.flag(d.flag)) { Save.setFlag(d.flag); Save.write(); }
+        if (d.flag && !Save.flag(d.flag)) { Save.setFlag(d.flag); Save.write(); this.game.events.emit('quest:update'); }
         if (d.give) this.giveItem(d.give);
       });
     } else if (r.type === 'sign' || r.type === 'inspect') {
@@ -393,8 +418,9 @@ export default class WorldScene extends Phaser.Scene {
   tryDoor(r) {
     const S = Save.data;
     if (!r.closed) return true;
-    if (r.p.kind === 'lock' && S.keys > 0) { S.keys--; Sfx.play('key'); this.setFlag('door:' + r.id); return true; }
-    if (r.p.kind === 'boss' && S.items.bossKey) { Sfx.play('key'); this.setFlag('door:' + r.id); return true; }
+    const m = this.mapKey;
+    if (r.p.kind === 'lock' && (S.keys[m] || 0) > 0) { S.keys[m]--; Sfx.play('key'); this.setFlag('door:' + r.id); return true; }
+    if (r.p.kind === 'boss' && S.bossKey[m]) { Sfx.play('key'); this.setFlag('door:' + r.id); return true; }
     return false;
   }
 
