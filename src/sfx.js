@@ -81,6 +81,12 @@ const SOUNDS = {
   bosshit: () => { noise(0.12, { freq: 600, vol: 0.24 }); tone(110, 0.2, { to: 55, type: 'sawtooth', vol: 0.16 }); },
   roar:   () => { tone(82, 0.9, { to: 48, type: 'sawtooth', vol: 0.2 }); noise(0.9, { freq: 260, vol: 0.16, type: 'lowpass' }); },
   steam:  () => noise(0.7, { freq: 4200, to: 1500, vol: 0.16 }),
+  fall:   () => tone(520, 0.6, { to: 70, type: 'triangle', vol: 0.15 }),
+  hook:   () => { noise(0.18, { freq: 3000, to: 1200, vol: 0.12 }); tone(900, 0.12, { to: 1400, type: 'square', vol: 0.05 }); },
+  clink:  () => tone(1600, 0.08, { type: 'triangle', vol: 0.12 }),
+  latch:  () => { tone(700, 0.08, { type: 'square', vol: 0.08 }); tone(1050, 0.1, { type: 'triangle', vol: 0.1, delay: 0.05 }); },
+  screech: () => { tone(1400, 0.5, { to: 700, type: 'sawtooth', vol: 0.1 }); noise(0.5, { freq: 2500, vol: 0.1 }); },
+  gust:   () => noise(1.2, { freq: 700, to: 2600, vol: 0.2, q: 0.6 }),
   win:    () => arp([523, 659, 784, 1047, 784, 1047, 1319], 0.14, { type: 'triangle', vol: 0.16 }),
 };
 

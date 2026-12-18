@@ -1,5 +1,5 @@
 // Enemigos comunes: limo de ceniza, murciélago de cripta y Caballero Hueco.
-import { ENEMIES, TILE } from '../config.js';
+import { ENEMIES, TILE, GARGOYLE } from '../config.js';
 import { Sfx } from '../sfx.js';
 
 const DIRS = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
@@ -256,4 +256,118 @@ export class Knight extends Enemy {
   }
 }
 
-export const ENEMY_CLASSES = { slime: Slime, bat: Bat, knight: Knight };
+// ---------------------------------------------------------------- Gárgola
+// Posada es piedra (invulnerable). Despierta, vuela en círculos alto (la espada no
+// llega) y se lanza en picado. El Gancho o un Vendaval la derriban.
+export class Gargoyle extends Enemy {
+  constructor(scene, x, y) {
+    super(scene, x, y, 'gargoyle', 'gargoyle');
+    this.hp = GARGOYLE.hp;
+    this.damage = 0;
+    this.h = 0;                               // altura de vuelo (px)
+    this.body.setSize(30, 20).setOffset(17, 40);
+    this.setFrame(0);
+    this.mode = 'perch';
+    this.ang = Math.random() * Math.PI * 2;
+    this.shadow = scene.add.ellipse(x, y, 34, 12, 0x000000, 0.28);
+  }
+
+  setHeight(h) {
+    const dh = h - this.h;
+    this.h = h;
+    this.y -= dh;
+    this.body.setOffset(17, 40 + h);
+  }
+
+  tick(delta, player) {
+    super.tick(delta, player);
+    if (!this.active) return;
+    const b = this.body;
+    this.shadow.setPosition(b.center.x, b.bottom).setVisible(this.h > 4 && !this.dead).setDepth(b.bottom - 1);
+    if (this.h > 4) this.setDepth(b.bottom + 200);
+  }
+
+  airborne() { return ['rise', 'hover', 'aim', 'climb'].includes(this.mode); }
+
+  think(delta, player) {
+    this.timer -= delta;
+    const c = this.body.center, f = player.feet;
+    const dx = f.x - c.x, dy = f.y - c.y, dist = Math.hypot(dx, dy);
+    if (this.mode === 'perch') {
+      this.setVelocity(0, 0);
+      if (dist < GARGOYLE.wake) {
+        this.mode = 'rise'; this.flying = true; this.timer = 400;
+        this.play('gargoyle-fly');
+        this.scene.tweens.addCounter({ from: 0, to: 44, duration: 400, onUpdate: (tw) => this.setHeight(tw.getValue()) });
+        Sfx.play('wind');
+      }
+    } else if (this.mode === 'rise') {
+      if (this.timer <= 0) { this.mode = 'hover'; this.timer = GARGOYLE.hover; }
+    } else if (this.mode === 'hover') {
+      this.ang += delta * 0.0022;
+      const tx = f.x + Math.cos(this.ang) * 150, ty = f.y + Math.sin(this.ang) * 110;
+      const ax = tx - c.x, ay = ty - c.y, l = Math.hypot(ax, ay) || 1;
+      const sp = Math.min(200, l * 3);
+      this.setVelocity((ax / l) * sp, (ay / l) * sp);
+      if (this.timer <= 0) { this.mode = 'aim'; this.timer = 320; this.setVelocity(0, 0); this.setTint(0xc8f0ff); }
+    } else if (this.mode === 'aim') {
+      this.x += Math.sin(this.timer * 0.1) * 1.2;
+      if (this.timer <= 0) {
+        this.clearTint();
+        this.mode = 'dive'; this.timer = 650; this.damage = GARGOYLE.damage;
+        const l = dist || 1;
+        this.setVelocity((dx / l) * GARGOYLE.dive, (dy / l) * GARGOYLE.dive);
+        this.scene.tweens.addCounter({ from: this.h, to: 6, duration: 260, onUpdate: (tw) => this.setHeight(tw.getValue()) });
+      }
+    } else if (this.mode === 'dive') {
+      if (this.timer <= 0) {
+        this.mode = 'climb'; this.timer = 500; this.damage = 0;
+        this.setVelocity(this.body.velocity.x * 0.2, this.body.velocity.y * 0.2);
+        this.scene.tweens.addCounter({ from: this.h, to: 44, duration: 450, onUpdate: (tw) => this.setHeight(tw.getValue()) });
+      }
+    } else if (this.mode === 'climb') {
+      if (this.timer <= 0) { this.mode = 'hover'; this.timer = GARGOYLE.hover + Math.random() * 600; }
+    } else if (this.mode === 'down') {
+      this.setVelocity(0, 0);
+      if (this.timer <= 0) {
+        this.clearTint();
+        this.mode = 'rise'; this.flying = true; this.timer = 400;
+        this.play('gargoyle-fly');
+        this.scene.tweens.addCounter({ from: 0, to: 44, duration: 400, onUpdate: (tw) => this.setHeight(tw.getValue()) });
+      }
+    }
+  }
+
+  /** Derribada: cae al suelo aturdida. */
+  knockDown() {
+    this.scene.tweens.killTweensOf(this);
+    this.mode = 'down'; this.timer = 2000; this.damage = 0; this.flying = false;
+    this.anims.stop(); this.setFrame(4);
+    this.setVelocity(0, 0);
+    this.scene.tweens.addCounter({ from: this.h, to: 0, duration: 160, onUpdate: (tw) => this.setHeight(tw.getValue()) });
+    Sfx.play('boom');
+  }
+
+  hurt(dmg, src, type) {
+    if (this.dead) return false;
+    if (this.mode === 'perch') {
+      if (type === 'sword' || type === 'hook') { Sfx.play('clang'); this.scene.spark(this.x, this.y, 0xffffff); }
+      return 'block';
+    }
+    if (this.airborne()) {
+      if (type === 'hook' || type === 'wind') { this.knockDown(); return true; }
+      if (type === 'sword') { this.scene.hint('gargola', 'Vuela demasiado alto para la espada. Derríbala con el Gancho o con Vendaval.'); return 'absorb'; }
+      this.takeDamage(dmg, src, 0);
+      return true;
+    }
+    this.takeDamage(dmg, src, type === 'sword' ? 220 : 0);
+    return true;
+  }
+
+  destroy(fromScene) {
+    if (this.shadow) { this.shadow.destroy(); this.shadow = null; }
+    super.destroy(fromScene);
+  }
+}
+
+export const ENEMY_CLASSES = { slime: Slime, bat: Bat, knight: Knight, gargoyle: Gargoyle };

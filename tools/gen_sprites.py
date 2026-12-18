@@ -550,6 +550,148 @@ def gen_windmill():
     save(sheet(fr), 'windmill')
 
 
+def gen_post():
+    """Poste de madera con argolla: el Gancho se engancha aquí."""
+    c = C(64, 96)
+    c.ell(32, 88, 16, 5, (0, 0, 0, 80), None)
+    c.rr(20, 78, 44, 90, 3, (110, 112, 130))
+    c.rr(25, 26, 39, 82, 3, (122, 88, 58))
+    c.line([(29, 30), (29, 78)], (150, 112, 76), 1.4, False)
+    for y in (40, 66): c.rr(23, y, 41, y + 5, 1.5, (90, 94, 112), w=1.1)
+    c.ell(32, 22, 12, 12, None, (196, 160, 72), 3.6)
+    c.ell(32, 22, 12, 12, None, OUTL, 1.2)
+    c.ell(32, 22, 7.5, 7.5, None, OUTL, 1.0)
+    c.rr(28, 30, 36, 36, 1.5, (196, 160, 72))
+    c.hl(28, 18, 3, 2, 120)
+    save(c.out(), 'post')
+    # Cabeza del gancho (mirando a la derecha)
+    c = C(32, 32)
+    c.rr(2, 13, 14, 19, 2, (130, 136, 156))
+    c.poly([(12, 9), (28, 16), (12, 23)], (214, 220, 236))
+    c.poly([(14, 8), (22, 3), (20, 12)], (196, 202, 222)); c.poly([(14, 24), (22, 29), (20, 20)], (196, 202, 222))
+    c.hl(18, 14, 4, 2, 140)
+    save(c.out(), 'hookhead')
+
+
+def gen_gargoyle():
+    """Gárgola: 0 posada (piedra), 1-3 aleteo, 4 derribada."""
+    fr = []
+    stone, dark = (128, 132, 150), (88, 90, 108)
+    for t in range(5):
+        c = C(64, 64)
+        perch, down = t == 0, t == 4
+        body = stone if perch else (104, 112, 140)
+        if not perch and not down:
+            up = [-14, 4, 12][t - 1]
+            for sg in (-1, 1):
+                c.poly([(32 + sg * 6, 30), (32 + sg * 20, 22 + up * 0.6), (32 + sg * 30, 18 + up), (32 + sg * 26, 30 + up * 0.4),
+                        (32 + sg * 18, 32), (32 + sg * 10, 38)], (78, 86, 116))
+        elif perch:
+            for sg in (-1, 1): c.poly([(32 + sg * 6, 26), (32 + sg * 18, 20), (32 + sg * 20, 40), (32 + sg * 10, 46)], dark)
+        else:
+            for sg in (-1, 1): c.poly([(32 + sg * 6, 34), (32 + sg * 28, 30), (32 + sg * 26, 44), (32 + sg * 10, 46)], (78, 86, 116))
+        c.ell(32, 38 if not down else 42, 11, 12, body)
+        c.ell(32, 24 if not down else 32, 10, 9, body)
+        for sg in (-1, 1): c.poly([(32 + sg * 5, 18 if not down else 26), (32 + sg * 11, 8 if not down else 18), (32 + sg * 9, 20 if not down else 28)], sh(body, 0.8))
+        if perch:
+            c.ell(28, 24, 2, 1.4, (60, 60, 74), None); c.ell(36, 24, 2, 1.4, (60, 60, 74), None)
+        elif down:
+            for k in range(3):
+                a = k * 120
+                c.ell(32 + cos(a) * 10, 18 + sin(a) * 3, 2, 2, (255, 230, 120), None)
+            c.line([(27, 31), (30, 34)], OUTL, 1.2); c.line([(30, 31), (27, 34)], OUTL, 1.2)
+            c.line([(34, 31), (37, 34)], OUTL, 1.2); c.line([(37, 31), (34, 34)], OUTL, 1.2)
+        else:
+            c.glow(28, 24, 3, (120, 220, 255), 0.9, 1.0); c.glow(36, 24, 3, (120, 220, 255), 0.9, 1.0)
+            c.ell(28, 24, 1.6, 1.6, (230, 250, 255), None); c.ell(36, 24, 1.6, 1.6, (230, 250, 255), None)
+        c.poly([(29, 28 if not down else 36), (32, 32 if not down else 40), (35, 28 if not down else 36)], (230, 226, 214), None)
+        c.hl(28, 32, 4, 3, 50)
+        fr.append(c.out())
+    save(sheet(fr), 'gargoyle')
+
+
+def gen_grifo():
+    """Jefe de la Torre: el Vigía de la Tormenta, un grifo de piedra y bronce.
+    0-3 vuelo, 4 en tierra (picotazo), 5 derribado."""
+    fr = []
+    feather, bronze, stone = (92, 104, 140), (200, 150, 70), (150, 154, 172)
+    for t in range(6):
+        c = C(192, 192)
+        ground = t >= 4
+        cx, cy = 96, 104 if not ground else 112
+        flap = [-30, -6, 18, -4][t] if t < 4 else (0 if t == 4 else 26)
+        for sg in (-1, 1):
+            pts = [(cx + sg * 18, cy - 10), (cx + sg * 52, cy - 34 + flap * 0.5), (cx + sg * 88, cy - 44 + flap),
+                   (cx + sg * 84, cy - 18 + flap * 0.8), (cx + sg * 74, cy - 6 + flap * 0.6), (cx + sg * 62, cy + 8 + flap * 0.4),
+                   (cx + sg * 44, cy + 14), (cx + sg * 22, cy + 20)]
+            c.poly(pts, feather)
+            for k in range(4):
+                q = 0.35 + k * 0.17
+                a = (cx + sg * (18 + 64 * q), cy - 10 - 30 * q + flap * q)
+                c.line([a, (a[0] + sg * 6, a[1] + 22)], sh(feather, 0.72), 1.6)
+        c.ell(cx, cy + 22, 30, 40, stone)                    # cuerpo
+        c.hl(cx - 10, cy + 6, 10, 16, 40)
+        c.ell(cx, cy - 22, 24, 22, stone)                    # cabeza
+        for sg in (-1, 1):
+            c.poly([(cx + sg * 12, cy - 36), (cx + sg * 26, cy - 58), (cx + sg * 22, cy - 30)], sh(stone, 0.8))
+        c.poly([(cx - 9, cy - 14), (cx + 9, cy - 14), (cx, cy + 6)], (230, 190, 90))   # pico
+        if t == 5:
+            for sg in (-1, 1):
+                c.line([(cx + sg * 12 - 4, cy - 28), (cx + sg * 12 + 4, cy - 20)], OUTL, 2); c.line([(cx + sg * 12 + 4, cy - 28), (cx + sg * 12 - 4, cy - 20)], OUTL, 2)
+            for k in range(4):
+                a = k * 90 + 20
+                c.poly([(cx + cos(a) * 34, cy - 58 + sin(a) * 8 - 4), (cx + cos(a) * 34 + 4, cy - 58 + sin(a) * 8), (cx + cos(a) * 34, cy - 58 + sin(a) * 8 + 4),
+                        (cx + cos(a) * 34 - 4, cy - 58 + sin(a) * 8)], (255, 230, 120), None)
+        else:
+            for sg in (-1, 1):
+                c.glow(cx + sg * 11, cy - 26, 5, (120, 220, 255), 0.9, 2)
+                c.ell(cx + sg * 11, cy - 26, 3, 3, (230, 250, 255), None)
+        # argolla de bronce en el pecho: el punto débil para el Gancho
+        c.glow(cx, cy + 22, 16, (255, 200, 110), 0.45)
+        c.ell(cx, cy + 22, 13, 13, None, bronze, 5)
+        c.ell(cx, cy + 22, 13, 13, None, OUTL, 1.4)
+        c.ell(cx, cy + 22, 8, 8, None, OUTL, 1.2)
+        # garras
+        for sg in (-1, 1):
+            c.poly([(cx + sg * 14, cy + 56), (cx + sg * 20, cy + 70), (cx + sg * 8, cy + 66)], (230, 190, 90))
+        fr.append(c.out())
+    save(sheet(fr), 'grifo')
+    # pluma cortante (proyectil)
+    c = C(48, 48)
+    c.glow(24, 24, 12, (160, 220, 255), 0.5)
+    c.poly([(6, 24), (24, 16), (42, 24), (24, 32)], (196, 214, 240)); c.line([(8, 24), (40, 24)], (110, 130, 170), 1.4)
+    save(c.out(), 'feather')
+
+
+def gen_tower():
+    """Fachada de la Torre del Vendaval para el supramundo."""
+    c = C(256, 448)
+    st, dk = (176, 184, 204), (110, 118, 140)
+    c.ell(128, 440, 120, 12, (0, 0, 0, 90), None)
+    c.rr(40, 120, 216, 446, 6, st)
+    for y in range(150, 446, 32):
+        off = 16 if (y // 32) % 2 else 0
+        c.line([(42, y), (214, y)], dk, 1.4, False)
+        for x in range(44 + off, 214, 32): c.line([(x, y), (x, y + 32)], dk, 1.2, False)
+    c.hl(80, 280, 20, 140, 26)
+    c.rr(28, 96, 228, 128, 4, sh(st, 1.05))
+    for i in range(7): c.rr(30 + i * 29, 72, 48 + i * 29, 100, 3, sh(st, 1.05))
+    c.rr(70, 20, 186, 76, 4, st)
+    c.poly([(60, 24), (128, -30 + 40), (196, 24)], (70, 96, 140))
+    for x in (90, 166): c.rr(x - 9, 34, x + 9, 66, 9, (30, 40, 60))
+    for x in (86, 170):
+        c.rr(x - 10, 180, x + 10, 230, 10, (30, 40, 60)); c.glow(x, 205, 12, (150, 220, 255), 0.35)
+    c.rr(92, 340, 164, 446, 36, (30, 34, 50))
+    c.glow(128, 400, 30, (150, 220, 255), 0.4)
+    for k in range(3):
+        g = c.sub()
+        g.arc(128, 260 + k * 18, 70 - k * 10, 14, 200, 340, (220, 245, 255, 160), 3)
+        c.merge(g, 0.8)
+    c.rr(118, 230, 138, 290, 2, (196, 160, 72))
+    c.poly([(128, 290), (148, 300), (108, 300)], (196, 160, 72))
+    save(c.out(), 'tower')
+
+
 def gen_slash():
     """Estela del tajo de espada (efecto aparte, se rota en el juego).
     Dibujada mirando a la derecha y barriendo en sentido horario."""
@@ -1152,7 +1294,7 @@ def main():
     save(human_sheet(BOSS, size=160), 'boss')
     for k, p in NPCS.items():
         save(human_sheet(p, cols=8), 'npc_' + k)
-    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_lantern(); gen_windmill(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
+    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_lantern(); gen_windmill(); gen_post(); gen_gargoyle(); gen_grifo(); gen_tower(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
     print('sprites ok')
 
 

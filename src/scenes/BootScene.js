@@ -9,7 +9,8 @@ const SHEETS = [
   ['npc_oswin', 'sprites/npc_oswin.png', 96, 96],
   ['slime', 'sprites/slime.png', 64, 64], ['bat', 'sprites/bat.png', 64, 64],
   ['torch', 'sprites/torch.png', 64, 96], ['candle', 'sprites/candle.png', 48, 88], ['lantern', 'sprites/lantern.png', 64, 96],
-  ['windmill', 'sprites/windmill.png', 64, 96], ['crystal', 'sprites/crystal.png', 64, 64],
+  ['windmill', 'sprites/windmill.png', 64, 96], ['gargoyle', 'sprites/gargoyle.png', 64, 64],
+  ['grifo', 'sprites/grifo.png', 192, 192], ['crystal', 'sprites/crystal.png', 64, 64],
   ['plate', 'sprites/plate.png', 64, 64], ['chest', 'sprites/chest.png', 64, 64], ['fog', 'sprites/fog.png', 64, 64],
   ['fire', 'sprites/fire.png', 48, 48], ['bossfire', 'sprites/bossfire.png', 48, 48],
   ['wind', 'sprites/wind.png', 64, 64], ['slash', 'sprites/slash.png', 128, 128], ['boom', 'sprites/boom.png', 64, 64],
@@ -17,7 +18,7 @@ const SHEETS = [
 ];
 const IMAGES = ['block', 'bars', 'lockdoor', 'bossdoor', 'bramble', 'bush', 'rock', 'stump', 'sign', 'pot', 'fence',
   'well', 'tree_oak', 'tree_dark', 'tree_pine', 'tree_dead', 'house_a', 'house_b', 'gate', 'arch', 'column',
-  'column_broken', 'statue', 'altar', 'dot', 'glow'];
+  'column_broken', 'statue', 'altar', 'dot', 'glow', 'post', 'hookhead', 'feather', 'tower'];
 
 // Hoja de humanoide: 16 columnas x 3 filas (abajo, arriba, lado)
 const ROWS = { down: 0, up: 1, side: 2 };
@@ -49,6 +50,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('tiles', 'tilesets/tiles.png');
     this.load.tilemapTiledJSON('overworld', 'maps/overworld.json');
     this.load.tilemapTiledJSON('cripta', 'maps/cripta.json');
+    this.load.tilemapTiledJSON('torre', 'maps/torre.json');
     SHEETS.forEach(([k, p, w, h]) => this.load.spritesheet(k, p, { frameWidth: w, frameHeight: h }));
     IMAGES.forEach((k) => this.load.image(k, `sprites/${k}.png`));
     this.load.image('title', 'ui/title.png');
@@ -94,6 +96,8 @@ export default class BootScene extends Phaser.Scene {
     loop('candle-lit', 'candle', 1, 4, 12);
     loop('lantern-lit', 'lantern', 1, 4, 6);
     loop('windmill-spin', 'windmill', 0, 3, 14);
+    loop('gargoyle-fly', 'gargoyle', 1, 3, 12);
+    loop('grifo-fly', 'grifo', 0, 3, 8);
     loop('fog-drift', 'fog', 0, 1, 2);
     loop('fire-fly', 'fire', 0, 3, 16);
     loop('bossfire-fly', 'bossfire', 0, 3, 16);

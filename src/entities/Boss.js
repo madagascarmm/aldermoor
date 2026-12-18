@@ -30,6 +30,7 @@ const CANDLE = {
 export default class Boss extends Enemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'boss', 'boss');
+    this.isBoss = true;
     this.hp = this.maxHp = BOSS.hp;
     this.damage = BOSS.contact;
     this.body.setSize(72, 50).setOffset(44, 92);

@@ -80,7 +80,7 @@ export default class Objects {
   }
 
   make_boss(o, p, cx, cy, room) {
-    (this.enemySpawns[room] || (this.enemySpawns[room] = [])).push({ kind: 'boss', x: cx, y: cy });
+    (this.enemySpawns[room] || (this.enemySpawns[room] = [])).push({ kind: p.kind || 'boss', x: cx, y: cy });
   }
 
   make_tree(o, p, cx) {
@@ -202,6 +202,44 @@ export default class Objects {
     }
   }
 
+  /** Poste con argolla: el Gancho se engancha aquí. */
+  make_post(o, p, cx, cy, room) {
+    const y = o.y + TILE - 2;
+    const s = this.scene.add.image(cx, y, 'post').setOrigin(0.5, 1).setDepth(y - 8);
+    const r = this.rec('post', room, p, { sprite: s, x: cx, y: cy });
+    this.zone(r, cx, cy + 4, 30, 50);
+  }
+
+  /** Corriente de viento: empuja al héroe mientras está dentro. */
+  make_wind(o, p, cx, cy, room) {
+    const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const [vx, vy] = dirs[p.dir];
+    const rect = new Phaser.Geom.Rectangle(o.x, o.y, o.width, o.height);
+    const sp = p.strength || 150;
+    const fx = this.scene.add.particles(0, 0, 'dot', {
+      x: { min: o.x, max: o.x + o.width }, y: { min: o.y, max: o.y + o.height },
+      speedX: vx * sp * 2.2, speedY: vy * sp * 2.2, lifespan: 700,
+      scaleX: vx ? 1.6 : 0.14, scaleY: vy ? 1.6 : 0.14, alpha: { start: 0.55, end: 0 },
+      tint: 0xe8fbff, blendMode: 'ADD', frequency: Math.max(14, 90000 / (o.width * o.height / 64)),
+    }).setDepth(9000);
+    this.rec('wind', room, p, { rect, vx, vy, strength: sp, fx, active: true });
+  }
+
+  setWind(r, on) {
+    r.active = on;
+    if (on) r.fx.start(); else r.fx.stop();
+  }
+
+  /** Empuje total de las corrientes activas sobre un punto. */
+  windAt(x, y, room) {
+    let wx = 0, wy = 0;
+    for (const r of this.list) {
+      if (r.type !== 'wind' || !r.active || r.room !== room || !r.rect.contains(x, y)) continue;
+      wx += r.vx * r.strength; wy += r.vy * r.strength;
+    }
+    return { wx, wy };
+  }
+
   make_plate(o, p, cx, cy, room) {
     const s = this.scene.add.sprite(cx, cy, 'plate', 0).setDepth(2);
     this.rec('plate', room, p, { sprite: s, down: false, x: cx, y: cy });
@@ -305,6 +343,7 @@ export default class Objects {
     for (const r of this.list) {
       if (!r.alive) continue;
       if (r.p.opens_on === name || r.p.appears_on === name) this.trigger(r, fx);
+      if (r.type === 'wind' && r.p.off_on === name) this.setWind(r, false);
       if (kind === 'clear' && r.type === 'door' && r.p.ambush && `${this.scene.mapKey}:${r.room}` === id) this.setDoor(r, false, fx);
       if (r.id !== id) continue;
       if (kind === 'torch' && r.type === 'torch') this.light(r, fx);

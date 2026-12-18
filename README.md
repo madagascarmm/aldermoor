@@ -5,8 +5,9 @@ RPG de acción 2D con vista aérea, de fantasía oscura medieval, hecho con
 es un sitio estático listo para GitHub Pages. La partida se guarda en
 LocalStorage.
 
-Contenido de esta versión: un supramundo de 9 pantallas, 5 NPCs, 4 hechizos,
-la mazmorra "Cripta de las Brasas" (8 salas, puzles, llaves, mapa) y su jefe.
+Contenido de esta versión: un supramundo de 12 pantallas, 5 NPCs, 4 hechizos,
+el Gancho, 6 misiones secundarias y dos mazmorras con jefe: la Cripta de las
+Brasas y la Torre del Vendaval.
 El diseño completo (lore, mecánicas, números, animaciones, tareas pendientes)
 está en [DISENO.md](DISENO.md).
 
@@ -18,6 +19,7 @@ está en [DISENO.md](DISENO.md).
 | Espada | Espacio o J |
 | Escudo (mantener) | Shift o K |
 | Lanzar hechizo | L o F |
+| Gancho | G |
 | Cambiar hechizo | 1-4, o Q |
 | Hablar / abrir / leer | E o Enter |
 | Mapa | M |

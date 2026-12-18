@@ -1,5 +1,5 @@
 // Interfaz: HUD (corazones, maná, hechizos, llaves), diálogos, mapa y pausa.
-import { GAME_W, GAME_H, HUD_H, VIEW_W, VIEW_H, SPELLS, SPELL_ORDER, ROOM_NAMES, MAP_TITLES, BOSS_ROOM, FONT_TITLE, FONT_TEXT } from '../config.js';
+import { GAME_W, GAME_H, HUD_H, VIEW_W, VIEW_H, SPELLS, SPELL_ORDER, ROOM_NAMES, MAP_TITLES, BOSS_ROOM, FLOORS, FONT_TITLE, FONT_TEXT } from '../config.js';
 import { Save } from '../save.js';
 import { Sfx } from '../sfx.js';
 import { mainObjective, quests } from '../data/objectives.js';
@@ -37,15 +37,20 @@ export default class UIScene extends Phaser.Scene {
       return { id, icon, num, x };
     });
     this.slotSel = this.add.graphics();
-    this.spellLabel = this.add.text(568, 32, '', { fontFamily: FONT_TEXT, fontSize: '19px', color: '#d9cfe6' }).setOrigin(0, 0.5);
+    // Hueco del Gancho (tecla G)
+    this.hookBox = this.add.graphics();
+    this.hookBox.lineStyle(2, 0x6a5a8a, 1).strokeRoundedRect(578, 9, 46, 46, 9);
+    this.hookIcon = this.add.image(601, 32, 'items', 10);
+    this.hookKey = this.add.text(582, 8, 'G', { fontFamily: FONT_TITLE, fontSize: '13px', color: '#a89fc0' });
+    this.spellLabel = this.add.text(638, 32, '', { fontFamily: FONT_TEXT, fontSize: '19px', color: '#d9cfe6' }).setOrigin(0, 0.5);
 
-    this.keyIcon = this.add.image(718, 32, 'items', 0);
-    this.keyText = this.add.text(738, 32, '×0', { fontFamily: FONT_TEXT, fontStyle: '700', fontSize: '22px', color: '#ffffff' }).setOrigin(0, 0.5);
-    this.bossKeyIcon = this.add.image(800, 32, 'items', 1);
-    this.mapIcon = this.add.image(842, 32, 'items', 2);
-    this.frags = [0, 1, 2].map((i) => this.add.image(896 + i * 34, 32, 'items', 3).setScale(0.9));
+    this.keyIcon = this.add.image(762, 32, 'items', 0);
+    this.keyText = this.add.text(782, 32, '×0', { fontFamily: FONT_TEXT, fontStyle: '700', fontSize: '22px', color: '#ffffff' }).setOrigin(0, 0.5);
+    this.bossKeyIcon = this.add.image(838, 32, 'items', 1);
+    this.mapIcon = this.add.image(878, 32, 'items', 2);
+    this.frags = [0, 1, 2].map((i) => this.add.image(924 + i * 30, 32, 'items', 3).setScale(0.9));
 
-    this.roomText = this.add.text(GAME_W - 18, 32, '', { fontFamily: FONT_TITLE, fontSize: '20px', color: '#f0d489' }).setOrigin(1, 0.5);
+    this.roomText = this.add.text(GAME_W - 16, 32, '', { fontFamily: FONT_TITLE, fontSize: '18px', color: '#f0d489' }).setOrigin(1, 0.5);
 
     this.toastText = this.add.text(GAME_W / 2, HUD_H + 128, '', {
       fontFamily: FONT_TEXT, fontStyle: 'italic', fontSize: '24px', color: '#ffffff',
@@ -209,6 +214,7 @@ export default class UIScene extends Phaser.Scene {
     this.bossKeyIcon.setAlpha(S.bossKey[m] ? 1 : 0.14);
     this.mapIcon.setAlpha(S.dmap[m] ? 1 : 0.14);
     this.frags.forEach((f, i) => f.setAlpha(i < S.fragments ? 1 : 0.16));
+    [this.hookBox, this.hookIcon, this.hookKey].forEach((o) => o.setVisible(!!S.gear.gancho));
   }
 
   // ================================================================ diálogos
@@ -330,6 +336,7 @@ export default class UIScene extends Phaser.Scene {
         ['Shift / K', 'Escudo (mantener)'], ['E / Enter', 'Hablar, abrir, leer'],
         ['M', 'Mapa'], ['Esc / P', 'Pausa'],
       ];
+      if (S.gear.gancho) lines.splice(6, 0, ['G', 'Gancho'], ['', '']);
       lines.forEach(([k, v], i) => {
         const cx = i % 2 ? 900 : 420, ly = y + Math.floor(i / 2) * 31;
         o.add(this.add.text(cx - 14, ly, k, { fontFamily: FONT_TITLE, fontSize: '20px', color: '#e6c46e' }).setOrigin(1, 0.5));
@@ -353,12 +360,22 @@ export default class UIScene extends Phaser.Scene {
     const names = ROOM_NAMES[mapKey] || {};
     const visited = S.visited[mapKey] || [];
     const hasMap = dungeon && S.dmap[mapKey];
-    const cw = 290, ch = 150, gap = 12;
-    const x0 = GAME_W / 2 - (cw * 3 + gap * 2) / 2, y0 = 210;
+    // Tamaño de la rejilla según el mapa (columnas x filas de salas)
+    const keys = Object.keys(names).map((k) => k.split(',').map(Number));
+    const cols = Math.max(...keys.map((k) => k[0])) + 1, rows = Math.max(...keys.map((k) => k[1])) + 1;
+    const floors = FLOORS[mapKey];
+    const gap = 12, availW = floors ? 1010 : 1160, availH = 520;
+    const cw = Math.min(290, (availW - gap * (cols - 1)) / cols), ch = Math.min(150, (availH - gap * (rows - 1)) / rows);
+    const x0 = GAME_W / 2 - (cw * cols + gap * (cols - 1)) / 2 + (floors ? 70 : 0), y0 = 200;
     const g = this.add.graphics();
     o.add(g);
-    for (let ry = 0; ry < 3; ry++) {
-      for (let rx = 0; rx < 3; rx++) {
+    if (floors) {
+      floors.forEach((name, ry) => o.add(this.add.text(x0 - 22, y0 + ry * (ch + gap) + ch / 2, name, {
+        fontFamily: FONT_TITLE, fontSize: '17px', color: '#a89fc0', align: 'right',
+      }).setOrigin(1, 0.5)));
+    }
+    for (let ry = 0; ry < rows; ry++) {
+      for (let rx = 0; rx < cols; rx++) {
         const key = `${rx},${ry}`;
         if (!names[key]) continue;
         const seen = visited.includes(key);
@@ -369,15 +386,15 @@ export default class UIScene extends Phaser.Scene {
         g.lineStyle(here ? 4 : 2, here ? GOLD : 0x6a5a8a, 1).strokeRoundedRect(x, y, cw, ch, 10);
         const label = seen || hasMap ? names[key] : '???';
         o.add(this.add.text(x + cw / 2, y + ch / 2 - (here ? 14 : 0), label, {
-          fontFamily: FONT_TITLE, fontSize: '19px', color: seen ? '#f2ecff' : '#7a7090', align: 'center', wordWrap: { width: cw - 30 },
+          fontFamily: FONT_TITLE, fontSize: ch < 140 ? '17px' : '19px', color: seen ? '#f2ecff' : '#7a7090', align: 'center', wordWrap: { width: cw - 30 },
         }).setOrigin(0.5));
         if (here) {
-          const dot = this.add.text(x + cw / 2, y + ch / 2 + 26, 'Estás aquí', { fontFamily: FONT_TEXT, fontSize: '20px', color: '#f0d489' }).setOrigin(0.5);
+          const dot = this.add.text(x + cw / 2, y + ch / 2 + (ch < 140 ? 20 : 26), 'Estás aquí', { fontFamily: FONT_TEXT, fontSize: '20px', color: '#f0d489' }).setOrigin(0.5);
           o.add(dot);
           this.tweens.add({ targets: dot, alpha: 0.35, duration: 500, yoyo: true, repeat: -1 });
         }
         if (hasMap && BOSS_ROOM[mapKey] === key && !here) {
-          o.add(this.add.text(x + cw / 2, y + ch - 26, 'JEFE', { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '18px', color: '#ff7a50' }).setOrigin(0.5));
+          o.add(this.add.text(x + cw / 2, y + ch - 20, 'JEFE', { fontFamily: FONT_TITLE, fontStyle: '700', fontSize: '18px', color: '#ff7a50' }).setOrigin(0.5));
         }
       }
     }

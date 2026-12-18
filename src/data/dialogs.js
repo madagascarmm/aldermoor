@@ -33,7 +33,17 @@ export const NPCS = {
           flag: 'talk:maelis_frag',
         };
       }
-      return { pages: ['La Torre del Vendaval está al este de Sauceumbrío Norte. Que el viento te sea leal, Aren.'] };
+      if (S.flags['done:torre'] && !S.flags['talk:maelis_frag2']) {
+        return {
+          pages: [
+            'El Fragmento del Vendaval... Dos de tres, Aren. El Sello vuelve a cantar, aunque sea en voz baja.',
+            'El último lo guardó la Orden de la Vigilia, en catacumbas bajo el pantano del sur. Oswin sabrá llegar cuando la niebla del pantano se levante.',
+          ],
+          flag: 'talk:maelis_frag2',
+        };
+      }
+      if (S.flags['done:torre']) return { pages: ['Dos fragmentos. Descansa: el pantano no se moverá de su sitio.'] };
+      return { pages: ['La Torre del Vendaval está al este de Sauceumbrío Norte, subiendo por el Sendero de las Cumbres. Que el viento te sea leal, Aren.'] };
     },
   },
   bruna: {
@@ -167,6 +177,13 @@ export const TEXTS = {
       ],
     };
   },
+  torre_intro: {
+    name: 'Inscripción',
+    pages: [
+      '"La Torre respira. Quien no sepa plantarse ante el viento, caerá al cielo."',
+      'Debajo, alguien ha rayado con prisa: "El escudo aguanta el viento. Y los postes de las alturas son para algo."',
+    ],
+  },
   locked: { name: '', pages: ['La puerta tiene cerradura. Necesitas una llave pequeña.'] },
   bosslocked: { name: '', pages: ['Una cerradura enorme, caliente al tacto. Necesitas la llave del jefe.'] },
   nothing: { name: '', pages: ['No hay nada oculto aquí.'] },
@@ -211,5 +228,13 @@ export const ITEMS = {
   muneca: { icon: 8, pages: ['¡Has encontrado a PIP, la muñeca de Lina!\nLlévasela a Brezal.'] },
   placa: { icon: 9, pages: (S) => [`Una PLACA DE ACERO HUECO (${S.qi.placas} de 3).${S.qi.placas >= 3 ? '\nLlévaselas a Bruna, en Brezal.' : ''}`] },
   espada: { icon: 11, pages: ['¡ESPADA TEMPLADA!\nTu espada hace más daño: 3 en lugar de 2.'] },
+  gancho: {
+    icon: 10,
+    pages: [
+      '¡Has encontrado el GANCHO!\nPúlsalo con G. Se engancha a postes con argolla y a cofres y te lleva volando hasta ellos, por encima de los abismos.',
+      'También aturde a los enemigos, derriba a los que vuelan y te trae objetos lejanos.',
+    ],
+  },
+  fragment_vendaval: { icon: 3, pages: ['¡Has obtenido el FRAGMENTO DEL VENDAVAL!\nUna esquirla del Sello del Alba. Silba muy bajito, como el viento en una rendija.'] },
   fragment_brasa: { icon: 3, pages: ['¡Has obtenido el FRAGMENTO DE LA BRASA!\nUna esquirla del Sello del Alba. Arde sin quemar.'] },
 };

@@ -267,6 +267,28 @@ def pit(seed, edge=False):
     return arr
 
 
+def sky(seed, edge=False):
+    """Abismo abierto al cielo: nubes muy abajo. Se puede caer en él."""
+    top = np.array([96, 150, 206], np.float32)
+    bot = np.array([150, 196, 232], np.float32)
+    arr = top * (1 - yy[..., None]) * 0 + (top + (bot - top) * 0.5)
+    arr = np.broadcast_to(arr, (T, T, 3)).copy()
+    cl = vnoise(seed, cells=2, octaves=3)
+    k = smooth((cl - 0.52) / 0.18)[..., None]
+    arr = arr * (1 - k * 0.85) + np.array([240, 246, 252], np.float32) * k * 0.85
+    arr *= (0.96 + 0.08 * vnoise(seed + 1, 4)[..., None])
+    if edge:
+        rock = bricks(seed + 3, (120, 126, 146), (70, 74, 92), rows=3)
+        h = 0.32
+        k2 = (1 - smooth((yy - h) / 0.05))[..., None]
+        shade_ = (1 - 0.55 * smooth(yy / h))[..., None]
+        arr = arr * (1 - k2) + rock * shade_ * k2
+        sh_ = np.exp(-((yy - h - 0.06) / 0.06) ** 2)[..., None]
+        arr *= (1 - 0.25 * sh_)
+        arr[:4] *= 0.5
+    return arr
+
+
 def light_bridge(seed):
     base = slabs(seed, (120, 150, 176), (60, 84, 112), n=2, jitter=0.05, rad=6)
     glow = np.exp(-(((xx - 0.5) ** 2 + (yy - 0.5) ** 2) / 0.09))[..., None]
@@ -329,6 +351,17 @@ def build():
     add('pit_edge', pit(87, True), collides=True, pit=True)
     add('bridge', light_bridge(88), bridge=True)
     add('stairs_up', stairs(89, (120, 116, 140), False))
+
+    # Torre del Vendaval: piedra clara azulada y abismos abiertos al cielo
+    add('tfloor0', slabs(90, (156, 166, 184), (98, 106, 128), n=2, jitter=0.05))
+    add('tfloor1', slabs(91, (150, 160, 180), (98, 106, 128), n=2, jitter=0.08))
+    add('tfloor2', slabs(92, (152, 162, 180), (98, 106, 128), n=2, jitter=0.07, cracks=2))
+    add('twall_top', wall_top(93, (82, 92, 116)), collides=True, wall=True)
+    add('twall_front', bricks(94, (168, 176, 196), (92, 98, 118), top=(204, 212, 228)), collides=True, wall=True)
+    add('sky', sky(95), collides=True, pit=True)
+    add('sky1', sky(98), collides=True, pit=True)
+    add('sky_edge', sky(96, True), collides=True, pit=True)
+    add('tstairs_up', stairs(97, (170, 178, 198), False))
 
     rows = math.ceil(len(tiles) / COLS)
     cell = TS + 2

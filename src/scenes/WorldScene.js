@@ -1,5 +1,5 @@
 // Escena principal: mapa, jugador, enemigos, puzles e interacción.
-import { TILE, HUD_H, VIEW_W, VIEW_H, PLAYER, DROPS, HEART_HEAL, VIAL_MANA, BOSS_ROOM, DUNGEONS } from '../config.js';
+import { TILE, HUD_H, VIEW_W, VIEW_H, PLAYER, DROPS, HEART_HEAL, VIAL_MANA, BOSS_ROOM, DUNGEONS, GANCHO } from '../config.js';
 import { Save } from '../save.js';
 import { Sfx } from '../sfx.js';
 import { NPCS, TEXTS, ITEMS } from '../data/dialogs.js';
@@ -23,6 +23,8 @@ export default class WorldScene extends Phaser.Scene {
     this.boss = null;
     this.cutscene = false;
     this.leaving = false;
+    this.hk = null;              // gancho en vuelo
+    this.portal = false;
 
     // ---- Mapa de Tiled
     this.map = this.make.tilemap({ key: this.mapKey });
@@ -65,7 +67,8 @@ export default class WorldScene extends Phaser.Scene {
 
     // ---- Colisiones (Arcade Physics)
     const P = this.physics;
-    P.add.collider(this.player, this.ground);
+    // El héroe pasa por encima de los abismos (y se cae); los enemigos que andan, no
+    P.add.collider(this.player, this.ground, null, (p, tile) => !(tile.properties && tile.properties.pit));
     P.add.collider(this.player, this.solid);
     P.add.collider(this.player, this.obstacles, (p, zone) => this.touch(zone.owner));
     const walks = (e) => !e.flying;
@@ -97,7 +100,7 @@ export default class WorldScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys({
       up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D,
       space: K.SPACE, j: K.J, shift: K.SHIFT, k: K.K, l: K.L, f: K.F, e: K.E, enter: K.ENTER,
-      q: K.Q, one: K.ONE, two: K.TWO, three: K.THREE, four: K.FOUR,
+      q: K.Q, one: K.ONE, two: K.TWO, three: K.THREE, four: K.FOUR, g: K.G,
     });
     this.input.keyboard.once('keydown', () => Sfx.unlock());
 
@@ -121,7 +124,7 @@ export default class WorldScene extends Phaser.Scene {
     const k = this.keys;
     // Leer siempre las pulsaciones para que no queden "en cola" durante un diálogo
     const pressed = {};
-    for (const name of ['space', 'j', 'l', 'f', 'e', 'enter', 'q', 'one', 'two', 'three', 'four']) pressed[name] = JustDown(k[name]);
+    for (const name of ['space', 'j', 'l', 'f', 'e', 'enter', 'q', 'one', 'two', 'three', 'four', 'g']) pressed[name] = JustDown(k[name]);
     if (this.ui && this.ui.closedFrame === this.game.loop.frame) Object.keys(pressed).forEach((n) => { pressed[n] = false; });
     const p = this.player;
     if (this.busy) {
@@ -140,11 +143,14 @@ export default class WorldScene extends Phaser.Scene {
       guard: k.shift.isDown || k.k.isDown,
       attack: pressed.space || pressed.j,
       cast: pressed.l || pressed.f,
+      hook: pressed.g,
     };
     this.inpX = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     this.inpY = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 
     p.tick(time, inp);
+    this.applyWind();
+    this.updateHook(delta / 1000);
     this.enemies.getChildren().slice().forEach((e) => e.tick(delta, p));
     this.magic.update(time, delta);
     this.updateShots(time, delta);
@@ -196,9 +202,154 @@ export default class WorldScene extends Phaser.Scene {
     });
   }
 
-  enemyShot(x, y, angle, speed, damage) {
-    const s = this.enemyShots.create(x, y, 'bossfire');
-    s.play('bossfire-fly');
+  /** Corrientes de viento (y ráfagas del jefe): empujan al héroe. El escudo aguanta la mitad. */
+  applyWind() {
+    const p = this.player;
+    if (!['move', 'attack', 'cast'].includes(p.mode)) return;
+    const f = p.feet;
+    const w = this.objects.windAt(f.x, f.y, this.rooms.key);
+    if (this.boss && this.boss.gustAt) {
+      const g = this.boss.gustAt(f.x, f.y);
+      w.wx += g.wx; w.wy += g.wy;
+    }
+    if (!w.wx && !w.wy) return;
+    const k = p.guarding ? 0.45 : 1;
+    p.body.velocity.x += w.wx * k;
+    p.body.velocity.y += w.wy * k;
+  }
+
+  // ================================================================ gancho
+  hand() {
+    const p = this.player;
+    const [dx, dy] = dirVec(p.dir);
+    return { x: p.x + dx * 26, y: p.y + 14 + dy * 10 };
+  }
+
+  startHook() {
+    const p = this.player;
+    const [dx, dy] = dirVec(p.dir);
+    const h = this.hand();
+    this.hk = { dx, dy, x: h.x, y: h.y, dist: 0, state: 'out', carry: null, stop: null };
+    // El poste o cofre al que ya estás agarrado no cuenta: el gancho pasa de largo hacia el siguiente
+    this.hk.skip = this.objects.list.filter((r) => (r.type === 'post' || r.type === 'chest') && r.zone && r.alive
+      && Phaser.Math.Distance.Between(r.zone.x, r.zone.y, h.x + dx * 30, h.y + dy * 30) < 50);
+    this.hkG = this.add.graphics().setDepth(p.depth + 3);
+    this.hkHead = this.add.image(h.x, h.y, 'hookhead').setRotation(Math.atan2(dy, dx)).setDepth(p.depth + 4);
+    Sfx.play('hook');
+  }
+
+  endHook() {
+    const p = this.player;
+    if (this.hkG) this.hkG.destroy();
+    if (this.hkHead) this.hkHead.destroy();
+    this.hkG = this.hkHead = null;
+    if (this.hk && this.hk.carry && this.hk.carry.active) this.collect(this.hk.carry);
+    this.hk = null;
+    p.body.checkCollision.none = false;
+    p.hooking = false;
+    if (p.mode === 'hook') { p.mode = 'move'; p.playAnim('idle'); }
+  }
+
+  updateHook(dt) {
+    const h = this.hk;
+    if (!h) return;
+    const p = this.player;
+    if (p.mode !== 'hook') { this.endHook(); return; }
+    if (h.state === 'out') {
+      let step = GANCHO.out * dt;
+      while (step > 0 && h.state === 'out') {
+        const d = Math.min(8, step);
+        step -= d;
+        h.x += h.dx * d; h.y += h.dy * d; h.dist += d;
+        this.hookTip(h);
+        if (h.state === 'out' && h.dist >= GANCHO.range) h.state = 'back';
+      }
+    } else if (h.state === 'back') {
+      const o = this.hand();
+      const dx = o.x - h.x, dy = o.y - h.y, len = Math.hypot(dx, dy);
+      const d = GANCHO.back * dt;
+      if (len <= d + 4) { this.endHook(); return; }
+      h.x += (dx / len) * d; h.y += (dy / len) * d;
+      if (h.carry && h.carry.active) h.carry.setPosition(h.x, h.y);
+    } else if (h.state === 'pull') {
+      const dx = h.stop.x - p.x, dy = h.stop.y - p.y, len = Math.hypot(dx, dy);
+      const d = GANCHO.pull * dt;
+      if (len <= d + 2) {
+        p.body.reset(h.stop.x, h.stop.y);
+        this.endHook();
+        return;
+      }
+      p.body.reset(p.x + (dx / len) * d, p.y + (dy / len) * d);
+    }
+    // Dibujo: cadena de eslabones de la mano a la punta
+    const o = this.hand();
+    const g = this.hkG;
+    g.clear();
+    g.setDepth(p.depth + 3);
+    g.lineStyle(4, 0x2a2232, 1).lineBetween(o.x, o.y, h.x, h.y);
+    g.lineStyle(2, 0xb8bed4, 1).lineBetween(o.x, o.y, h.x, h.y);
+    const n = Math.floor(Math.hypot(h.x - o.x, h.y - o.y) / 12);
+    g.fillStyle(0xd8deee, 1);
+    for (let i = 1; i < n; i++) g.fillCircle(o.x + (h.x - o.x) * i / n, o.y + (h.y - o.y) * i / n, 2.2);
+    this.hkHead.setPosition(h.x, h.y).setDepth(p.depth + 4);
+  }
+
+  /** ¿Con qué choca la punta del gancho? */
+  hookTip(h) {
+    const p = this.player;
+    const retract = (fx = 'clink') => { h.state = 'back'; Sfx.play(fx); this.spark(h.x, h.y, 0xffffff); };
+    // 1) Postes y cofres: el héroe sale volando hacia ellos
+    for (const r of this.objects.list) {
+      if (!r.alive || !r.present || !r.zone || !r.zone.body.enable || h.skip.includes(r)) continue;
+      const b = r.zone.getBounds();
+      if (!b.contains(h.x, h.y)) continue;
+      if (r.type === 'post' || r.type === 'chest') {
+        const f = p.feet;
+        const fx = h.dx ? b.centerX - h.dx * (b.width / 2 + 22) : f.x;
+        const fy = h.dy ? b.centerY - h.dy * (b.height / 2 + 16) : f.y;
+        h.state = 'pull';
+        h.stop = { x: fx, y: fy - 24 };
+        h.x = b.centerX - h.dx * (b.width / 2 - 4); h.y = h.dy ? b.centerY - h.dy * (b.height / 2 - 4) : h.y;
+        p.hooking = true;
+        p.body.checkCollision.none = true;
+        Sfx.play('latch');
+        return;
+      }
+      if (r.type === 'crystal' && !r.on) { Sfx.play('switch'); this.setFlag('crystal:' + r.id); }
+      if (r.type === 'pot' || r.type === 'bush') { this.objects.smash(r, r.type); h.state = 'back'; return; }
+      retract();
+      return;
+    }
+    // 2) Enemigos: aturde (y al jefe de la Torre lo derriba)
+    for (const e of this.enemies.getChildren()) {
+      if (e.dead) continue;
+      let hit;
+      if (e.hookPoint) {
+        const hp = e.hookPoint();
+        hit = hp && Phaser.Math.Distance.Between(hp.x, hp.y, h.x, h.y) < hp.r;
+      } else {
+        const b = e.body;
+        hit = h.x > b.x - 8 && h.x < b.right + 8 && h.y > b.y - 30 && h.y < b.bottom + 8;
+      }
+      if (!hit) continue;
+      const res = e.hurt(1, { x: p.x, y: p.y + 24, dx: h.dx, dy: h.dy }, 'hook');
+      if (res === true && !e.dead && !e.isBoss) e.stun = Math.max(e.stun, 1500);
+      if (res === true) this.impact(h.x, h.y); else Sfx.play('clink');
+      h.state = 'back';
+      return;
+    }
+    // 3) Objetos sueltos: se los trae
+    for (const it of this.pickups.getChildren()) {
+      if (Phaser.Math.Distance.Between(it.x, it.y, h.x, h.y) < 24) { h.carry = it; h.state = 'back'; return; }
+    }
+    // 4) Muros y escenario sólido
+    const t = this.ground.getTileAtWorldXY(h.x, h.y);
+    if ((t && t.properties && t.properties.wall) || this.solid.getTileAtWorldXY(h.x, h.y)) retract();
+  }
+
+  enemyShot(x, y, angle, speed, damage, key = 'bossfire') {
+    const s = this.enemyShots.create(x, y, key);
+    if (key === 'bossfire') s.play('bossfire-fly');
     s.setRotation(angle);
     s.body.setCircle(11, 13, 13);
     s.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
@@ -459,6 +610,7 @@ export default class WorldScene extends Phaser.Scene {
   }
 
   travel(map, spawn) {
+    if (map === this.mapKey) { this.teleport(spawn); return; }
     const S = Save.data;
     this.leaving = true;
     this.player.setVelocity(0, 0);
@@ -470,6 +622,31 @@ export default class WorldScene extends Phaser.Scene {
     Save.write();
     this.cameras.main.fadeOut(380, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.restart({ spawn }));
+  }
+
+  /** Escaleras dentro del mismo mapa: fundido y cambio de piso sin recargar la escena. */
+  teleport(spawn) {
+    const p = this.player;
+    const pos = this.objects.spawns[spawn];
+    if (!pos) return;
+    this.leaving = true;
+    p.setVelocity(0, 0);
+    if (this.hk) this.endHook();
+    this.physics.world.pause();
+    Sfx.play('door');
+    this.cameras.main.fadeOut(260, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      const old = this.rooms.key;
+      this.enemies.getChildren().filter((e) => e.roomKey === old).forEach((e) => e.destroy());
+      this.clearEnemyShots();
+      this.pickups.clear(true, true);
+      p.body.reset(pos.x, pos.y);
+      p.safe = { x: pos.x, y: pos.y };
+      this.rooms.start(p.feet.x, p.feet.y);
+      this.physics.world.resume();
+      this.leaving = false;
+      this.cameras.main.fadeIn(260, 0, 0, 0);
+    });
   }
 
   // ================================================================ efectos

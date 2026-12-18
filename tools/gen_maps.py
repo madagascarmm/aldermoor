@@ -31,19 +31,20 @@ def canon(m):
 
 # ------------------------------------------------------------------ leyenda
 TERRAIN = {'.': 'base', ',': 'fgrass', ':': 'path', '~': 'water', '_': 'flag', '#': 'wall', 'X': 'cwall',
-           '>': 'stairs_down', '<': 'stairs_up', 'r': 'dred', 'p': 'pit', 'x': 'pit', 'G': 'cwall', 'A': 'flag'}
-WALK = {'grass', 'fgrass', 'path', 'flag', 'dfloor', 'dred'}
+           '>': 'stairs_down', '<': 'stairs_up', 'r': 'dred', 'p': 'pit', 'x': 'pit', 'G': 'cwall', 'A': 'flag',
+           'k': 'sky', '{': 'tstairs_up', '}': 'stairs_down', 'O': 'base'}
+WALK = {'grass', 'fgrass', 'path', 'flag', 'dfloor', 'dred', 'tfloor'}
 # objetos de escenario: (tipo, sprite, sólido)
 SCENERY = {'R': 'rock', 'S': 'stump', 'F': 'fence', 'W': 'well', 'C': 'column', 'j': 'column_broken'}
-SOLID_CHARS = set('TtRSFWCjUHhGAa')
+SOLID_CHARS = set('TtRSFWCjUHhGAaO')
 SIMPLE = {'b': 'bush', 'z': 'bramble', 'f': 'fog', 'o': 'pot', 'B': 'block', 'L': 'plate', 'Y': 'crystal',
-          'c': 'chest', 's': 'sign'}
-ENEMY = {'m': 'slime', 'v': 'bat', 'K': 'knight'}
+          'c': 'chest', 's': 'sign', '@': 'post'}
+ENEMY = {'m': 'slime', 'v': 'bat', 'K': 'knight', 'g': 'gargoyle'}
 
 
 # ------------------------------------------------------------------ SUPRAMUNDO
 OVERWORLD = dict(
-    name='overworld', kind='overworld', cols=3, rows=3,
+    name='overworld', kind='overworld', cols=4, rows=3,
     screens={
         (0, 0): dict(base='grass', trees=('tree_oak', 'tree_dark'), rows=[
             "TTTTTTTTTTTTTTTTTTTT",
@@ -120,8 +121,8 @@ OVERWORLD = dict(
             "T,t,,v,,,::,,,,,,,,T",
             "T,,,,,,,,::,,,S4,,,T",
             "T,,T,,,,,::,,,,,,t,T",
-            "T,,,,,,t,::,,,,,,,,T",
-            "T,m,,,,,,::,,T,,,,,T",
+            "T,,,,,,t,::::::::f::",
+            "T,m,,,,,,::::::::f::",
             "Tbbbbt,,,::,,,,,m,,T",
             "Tbdb,,,,,::,,,,,,,,T",
             "Tbbb,,b,,::,b,,,t,,T",
@@ -172,6 +173,49 @@ OVERWORLD = dict(
             "T,,,,t,,T,,,,,,T,,,T",
             "TTTTTTTTTTTTTTTTTTTT"],
             props={'n': dict(id='lv1', group='vigilia'), '7': dict(type='chest', id='zarzal', item='piece', ground='fgrass')}),
+
+        (3, 0): dict(base='grass', trees=('tree_pine', 'tree_dead'), rows=[
+            "kkk######OOOO#######",
+            "kkk#,,,,,OOOO,,,,,,#",
+            "kkk#,,t,,OOOO,,,t,,#",
+            "kkk#,,,,,OOOO,,,,,,#",
+            "kkk#,,,,,OOOO,,,,,,#",
+            "kkk#,,,,,OOOO,,g,,,#",
+            "kkk#,,U,,OOOO,,U,,,#",
+            "kkk#,,,,,>>>>,,,,,,#",
+            "kkk#,,,,,_Q__,,,,,,#",
+            "kkk#,R,,,::,,,,t,,,#",
+            "kkk#,,,,,::,,,,,,,,#",
+            "kkk######::#########"],
+            props={'>': dict(to='torre', spawn='entry', arch=False), 'Q': dict(name='from_torre')}),
+        (3, 1): dict(base='grass', trees=('tree_pine', 'tree_dead'), rows=[
+            "#########::#########",
+            "#.....R..::..g..kkkk",
+            "#........::.....kkkk",
+            "#..t.....::.....kkkk",
+            "#........::......kkk",
+            "::::::::::::.....kkk",
+            "::::::::::::....kkkk",
+            "#....R...::...t..kkk",
+            "#..t.....::.....kkkk",
+            "#........::..R..kkkk",
+            "#....t...::.....kkkk",
+            "#########::#########"],
+            objs=[dict(type='wind', x=3, y=1, w=13, h=4, dir='right', strength=150)]),
+        (3, 2): dict(base='grass', trees=('tree_pine', 'tree_dead'), rows=[
+            "#########::#########",
+            "#,,,,,,,,::,,,,,,,,#",
+            "#,,t,,,,,::,,,,,t,,#",
+            "#,,,,,,,,::,,,,,,,,#",
+            "#,,,R,,,,::kkkkkkkk#",
+            "#,,,,,,,,::kkkkkkkk#",
+            "#,,,,,,,,::kk,,@,kk#",
+            "#,,m,,,,@::kk,7,,kk#",
+            "#,,,,,,,,::kkkkkkkk#",
+            "#,,,,,,,,::kkkkkkkk#",
+            "#,,t,,g,,::,,,,,R,,#",
+            "####################"],
+            props={'7': dict(type='chest', id='ladera', item='piece', ground='fgrass')}),
     })
 
 # ------------------------------------------------------------------ CRIPTA
@@ -298,6 +342,182 @@ CRIPTA = dict(
         (2, 2): dict(base='dwall', rows=[W20] * 12),
     })
 
+# ------------------------------------------------------------------ TORRE DEL VENDAVAL
+# 3 x 4 salas: cada fila es un piso (abajo la planta baja, arriba la cima).
+# Los pisos solo se comunican por escaleras ({ sube, } baja).
+TW = "####################"
+TORRE = dict(
+    name='torre', kind='dungeon', cols=3, rows=4, wall='twall', pit='sky',
+    screens={
+        # ---------------- Planta baja
+        (0, 3): dict(base='tfloor', rows=[
+            TW,
+            "#..c.............M.#",
+            "#..................#",
+            "#..................#",
+            "#....v.............#",
+            "#...................",
+            "#...................",
+            "#..................#",
+            "#kkkkkkkkkkkkkkk...#",
+            "#kkkkkkkkkkkkkkk...#",
+            "#kkkkkkkkkkkkkkk...#",
+            TW],
+            props={'c': dict(id='t_key1', item='key'), 'M': dict(id='t_m1')},
+            objs=[dict(type='wind', x=1, y=1, w=15, h=7, dir='down', strength=230, off_on='mill:t_m1')]),
+        (1, 3): dict(base='tfloor', rows=[
+            TW,
+            "#..I............I..#",
+            "#..................#",
+            "#......U...........#",
+            "#..................#",
+            "....................",
+            "....................",
+            "#..................#",
+            "#..o............o..#",
+            "#........P.........#",
+            "#........<<........#",
+            TW],
+            props={'U': dict(text='torre_intro'), 'P': dict(name='entry'), '<': dict(spawn='from_torre')},
+            objs=[dict(type='wind', x=12, y=1, w=6, h=8, dir='down', strength=110)]),
+        (2, 3): dict(base='tfloor', rows=[
+            TW,
+            "#.........#.......{#",
+            "#.........#.......P#",
+            "#..m......#........#",
+            "#.........#........#",
+            "..........3........#",
+            "..........3........#",
+            "#.........#........#",
+            "#..o......#........#",
+            "#.........#..o..o..#",
+            "#.....m...#........#",
+            TW],
+            props={'3': dict(type='door', kind='lock', id='t_d1'), '{': dict(spawn='f1_up'), 'P': dict(name='f0_back')}),
+        # ---------------- Planta 1
+        (0, 2): dict(base='tfloor', rows=[
+            TW,
+            "#..{......@........#",
+            "#..P...............#",
+            "#kkkkkkkkkkkkkkkkkk#",
+            "#kkkkkkkkkkkkkkkkkk#",
+            "#..................5",
+            "#.......c..........5",
+            "#....@.............#",
+            "#..g...K.......g...#",
+            "#..................#",
+            "#..o............o..#",
+            TW],
+            props={'{': dict(spawn='f2_up'), 'P': dict(name='f1_back'),
+                   'c': dict(id='t_gancho', item='gancho', appears_on='clear:torre:0,2'),
+                   '5': dict(type='door', kind='bars', ambush=True)}),
+        (1, 2): dict(base='tfloor', rows=[
+            TW,
+            "#.....kkkkkk.......#",
+            "#.....kkkkkk....c..#",
+            "#...Y.kkkkkk.......#",
+            "#.....kkkkkk.......#",
+            "......xxxxxx........",
+            "......xxxxxx........",
+            "#.....kkkkkk.......#",
+            "#..o..kkkkkk...m...#",
+            "#..g..kkkkkk.......#",
+            "#.....kkkkkk.......#",
+            TW],
+            props={'Y': dict(id='t_c1'), 'x': dict(id='t_puente', opens_on='crystal:t_c1'),
+                   'c': dict(id='t_map', item='map')}),
+        (2, 2): dict(base='tfloor', rows=[
+            TW,
+            "#..................#",
+            "#..g...........g...#",
+            "#..................#",
+            "#.......o..o.......#",
+            "...................#",
+            "...................#",
+            "#..................#",
+            "#....m.........m...#",
+            "#................P.#",
+            "#.................}#",
+            TW],
+            props={'P': dict(name='f1_up'), '}': dict(spawn='f0_back')}),
+        # ---------------- Planta 2
+        (0, 1): dict(base='tfloor', rows=[
+            TW,
+            "#..}kkkkkkkkkkk....#",
+            "#..P.kkk..@kkkk....#",
+            "#....kkk...kkkk.@..#",
+            "#....kkkkkkkkkk....#",
+            "#....kkkkkkkkkk.....",
+            "#....kkkkkkkkkk.....",
+            "#....kkkkkkkkkk....#",
+            "#..o.kkkkkkkkkk.g..#",
+            "#....kkkkkkkkkk....#",
+            "#....kkkkkkkkkk....#",
+            TW],
+            props={'}': dict(spawn='f1_back'), 'P': dict(name='f2_up')},
+            objs=[dict(type='wind', x=8, y=2, w=3, h=2, dir='down', strength=80)]),
+        (1, 1): dict(base='tfloor', rows=[
+            TW,
+            "#..................#",
+            "#..g...............#",
+            "#....kkkkkkkkkk....#",
+            "#....kkkkkkkkkk....#",
+            ".....kkk.c..kkk.@..4",
+            ".....kkk....kkk....4",
+            "#....kkkkkkkkkk....#",
+            "#....kkkkkkkkkk....#",
+            "#..................#",
+            "#..o...........g...#",
+            TW],
+            props={'c': dict(id='t_key2', item='key'), '4': dict(type='door', kind='lock', id='t_d2')}),
+        (2, 1): dict(base='tfloor', rows=[
+            TW,
+            "#kkkkkkkkkkkkk....{#",
+            "#kkkkkkkkkkkkk....P#",
+            "#kkkkkkkkkkkkk.....#",
+            "#..............c...#",
+            ".......@....@......#",
+            "...................#",
+            "#..................#",
+            "#kkkkkkkkkkkkk.....#",
+            "#kkkkkkkkkkkkk.....#",
+            "#kkkkkkkkkkkkk.....#",
+            TW],
+            props={'c': dict(id='t_bosskey', item='bossKey'), '{': dict(spawn='f3_up'), 'P': dict(name='f2_back')},
+            objs=[dict(type='wind', x=0, y=4, w=11, h=4, dir='left', strength=190)]),
+        # ---------------- Cima
+        (0, 0): dict(base='tfloor', rows=[TW] * 12),
+        (1, 0): dict(base='tfloor', rows=[
+            TW,
+            "#kkkkkkkkkkkkkkkkkk#",
+            "#k................k#",
+            "#k..@..........@..k#",
+            "#k................k#",
+            "#k.......Z.........6",
+            "#k.................6",
+            "#k................k#",
+            "#k..@..........@..k#",
+            "#k................k#",
+            "#kkkkkkkkkkkkkkkkkk#",
+            TW],
+            props={'Z': dict(kind='grifo'), '6': dict(type='door', kind='bars', ambush=True)}),
+        (2, 0): dict(base='tfloor', rows=[
+            TW,
+            "#..............P.}.#",
+            "#..g...............#",
+            "#..................#",
+            "#..................#",
+            "2..................#",
+            "2..................#",
+            "#..................#",
+            "#kkkkk.......kkkkkk#",
+            "#kkkkk...g...kkkkkk#",
+            "#kkkkk.......kkkkkk#",
+            TW],
+            props={'2': dict(type='door', kind='boss', id='t_boss'), 'P': dict(name='f3_up'), '}': dict(spawn='f2_back')},
+            objs=[dict(type='wind', x=6, y=3, w=7, h=5, dir='down', strength=120)]),
+    })
+
 
 # ------------------------------------------------------------------ construcción
 def build(spec):
@@ -325,7 +545,8 @@ def build(spec):
             c, s = ch[y][x], S(x, y)
             t = TERRAIN.get(c)
             if t == 'base': t = s['base']
-            if t == 'wall' and dungeon: t = 'dwall'
+            if t == 'wall' and dungeon: t = spec.get('wall', 'dwall')
+            if t == 'pit' and spec.get('pit') == 'sky': t = 'sky'
             ter[y][x] = t
     for y in range(H):
         for x in range(W):
@@ -368,10 +589,14 @@ def build(spec):
                 name = f"water_g:{mask(x, y, lambda o: o != 'water')}"
             elif t == 'flag':
                 name = rng.choices(['flag0', 'flag1', 'flag2'], [5, 3, 2])[0]
-            elif t in ('wall', 'cwall', 'dwall'):
+            elif t in ('wall', 'cwall', 'dwall', 'twall'):
                 below = ter[y + 1][x] if inb(x, y + 1) else t
-                pre = {'wall': 'wall', 'cwall': 'cwall', 'dwall': 'dwall'}[t]
-                name = pre + ('_top' if below == t else '_front')
+                name = t + ('_top' if below == t else '_front')
+            elif t == 'tfloor':
+                name = rng.choices(['tfloor0', 'tfloor1', 'tfloor2'], [5, 4, 1])[0]
+            elif t == 'sky':
+                above = ter[y - 1][x] if inb(x, y - 1) else 'sky'
+                name = rng.choice(['sky', 'sky1']) if above == 'sky' else 'sky_edge'
             elif t == 'dfloor':
                 name = rng.choices(['dfloor0', 'dfloor1', 'dfloor2'], [5, 4, 1])[0]
             elif t == 'dred':
@@ -415,7 +640,7 @@ def build(spec):
         for x in range(W):
             c, s = ch[y][x], S(x, y)
             if c in SOLID_CHARS: solid[y * W + x] = BL
-            if (x, y) in seen or c in TERRAIN and c not in '><xGA': continue
+            if (x, y) in seen or c in TERRAIN and c not in '><xGA{}O': continue
             pr = dict(s.get('props', {}).get(c, {}))
             pr.pop('ground', None)
             uid = f"{spec['name']}:{x},{y}"
@@ -434,12 +659,17 @@ def build(spec):
             elif c == 'a':
                 w, h = group(x, y, 'a')
                 add('deco', x, y, w, h, sprite='altar')
-            elif c == '>':
-                add('arch', x - 1, y - 2, 3, 3, sprite='arch')
-                add('warp', x, y, to='cripta', spawn='entry')
-            elif c == '<':
+            elif c == '>':      # entrada a una mazmorra (por defecto, la Cripta bajo el arco)
+                if pr.get('arch', True): add('arch', x - 1, y - 2, 3, 3, sprite='arch')
+                add('warp', x, y, to=pr.get('to', 'cripta'), spawn=pr.get('spawn', 'entry'))
+            elif c == '<':      # salida de la mazmorra al supramundo
                 w, h = group(x, y, '<')
-                add('warp', x, y, w, h, to='overworld', spawn='from_cripta')
+                add('warp', x, y, w, h, to='overworld', spawn=pr.get('spawn', 'from_cripta'))
+            elif c in '{}':     # escaleras entre pisos del mismo mapa
+                add('warp', x, y, to=pr.get('to', spec['name']), spawn=pr['spawn'])
+            elif c == 'O':      # edificio grande (la torre del supramundo)
+                w, h = group(x, y, 'O')
+                add('deco', x, y, w, h, sprite=pr.get('sprite', 'tower'))
             elif c == 'x':
                 w, h = group(x, y, 'x')
                 add('bridge', x, y, w, h, **pr)
@@ -448,7 +678,7 @@ def build(spec):
             elif c in ENEMY:
                 add('enemy', x, y, kind=ENEMY[c])
             elif c == 'Z':
-                add('boss', x, y)
+                add('boss', x, y, kind=pr.get('kind', 'boss'))
             elif c in 'iI':
                 add('torch', x, y, id=pr.get('id', uid), lit=(c == 'I'), group=pr.get('group'))
             elif c == 'n':      # farolillo de la Vigilia (se enciende con Brasa)
@@ -469,6 +699,15 @@ def build(spec):
                 pass
             else:
                 raise SystemExit(f'carácter desconocido {c!r} en {uid}')
+
+    # Objetos extra definidos por rectángulo (corrientes de viento...), en casillas de la pantalla
+    for (sc, sr), s in spec['screens'].items():
+        for ob in s.get('objs', []):
+            ob = dict(ob)
+            typ, ox, oy = ob.pop('type'), ob.pop('x'), ob.pop('y')
+            w, h = ob.pop('w', 1), ob.pop('h', 1)
+            ob.setdefault('id', f"{spec['name']}:{sc * SW + ox},{sr * SH + oy}")
+            add(typ, sc * SW + ox, sr * SH + oy, w, h, **ob)
 
     tiles = [dict(id=int(k), properties=[dict(name=n, type='bool', value=v) for n, v in pr.items()])
              for k, pr in META['props'].items()]
@@ -526,7 +765,7 @@ def preview(m, name):
 
 
 if __name__ == '__main__':
-    for spec in (OVERWORLD, CRIPTA):
+    for spec in (OVERWORLD, CRIPTA, TORRE):
         m = build(spec)
         if '--preview' in sys.argv:
             preview(m, spec['name'])

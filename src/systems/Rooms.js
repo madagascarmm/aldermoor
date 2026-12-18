@@ -5,8 +5,9 @@ import { Save } from '../save.js';
 import { Sfx } from '../sfx.js';
 import { ENEMY_CLASSES } from '../entities/Enemies.js';
 import Boss from '../entities/Boss.js';
+import Grifo from '../entities/Grifo.js';
 
-const BOSSES = { boss: Boss };
+const BOSSES = { boss: Boss, grifo: Grifo };
 
 export default class Rooms {
   constructor(scene) {

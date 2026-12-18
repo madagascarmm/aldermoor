@@ -13,9 +13,13 @@ se cambia también aquí.
 - Resolución interna: 1280 x 832 (HUD de 64 px arriba + vista de 1280 x 768).
 - Tile: 64 x 64 px. Cada pantalla/sala mide 20 x 12 tiles.
 - Mapas: JSON de Tiled (capas de tiles + capa de objetos).
-- Guardado: LocalStorage (clave `aldermoor.save.v1`).
+- Guardado: LocalStorage (clave `aldermoor.save.v1`, formato versión 2).
 - Estilo: vectorial estilizado pintado con sombreado suave (nada de 8 bits, nada de 3D).
-- Alcance de esta versión: supramundo de 9 pantallas + mazmorra 1 completa con jefe.
+- Alcance de esta versión: supramundo de 12 pantallas, 2 mazmorras con jefe
+  (Cripta de las Brasas y Torre del Vendaval) y 6 misiones secundarias.
+- Regla de diseño: cada mazmorra da UN premio grande (un hechizo, un arma u
+  objeto nuevo). Cripta: Vendaval. Torre: Gancho. Los demás hechizos salen de
+  misiones secundarias.
 
 ---------------------------------------------------------------------------
 ## 2. LISTA DE COSAS QUE HACER
@@ -91,8 +95,25 @@ Leyenda: [x] hecho en esta versión · [ ] pendiente
 - [x] Animación de espada nueva: preparación, tajo, remate, estela, hit-stop
 - [x] Sistema de objetivos (aviso en pantalla + pausa) y portal tras el jefe
 
+### Versión 1.2 — Misiones secundarias y nueva progresión
+- [x] Revelación deja de regalarse: premio de la misión de Oswin (farolillos)
+- [x] Misiones de Lina (muñeca) y Bruna (placas de acero -> espada templada)
+- [x] Piezas de corazón (4 = 1 corazón): Lina, lago, zarzal, ladera
+- [x] Santuario con braseros -> Égida
+- [x] Diario de misiones en la pausa
+- [x] Guardado v2 por mazmorra; conversión de partidas antiguas
+
+### Versión 1.3 — Torre del Vendaval
+- [x] Supramundo ampliado al este: Sendero de las Cumbres, Cima del Vendaval, Ladera del Viento
+- [x] Abismos de cielo: se puede caer (medio corazón y vuelta al último sitio seguro)
+- [x] Corrientes de viento que empujan al héroe (el escudo aguanta la mitad)
+- [x] Gancho: postes, cofres, aturdir, derribar voladores, traer objetos
+- [x] Gárgolas
+- [x] Torre de 4 pisos y 11 salas, escaleras entre pisos
+- [x] Jefe: el Vigía de la Tormenta (truco: la argolla del pecho)
+
 ### Pendiente para versiones futuras
-- [ ] Mazmorra 2: Torre del Vendaval (fragmento del Vendaval)
+- [ ] Cripta de las Brasas ampliada (más salas, puzles y enemigos) — en curso
 - [ ] Mazmorra 3: Catacumbas de la Vigilia (fragmento de la Vigilia)
 - [ ] Interior del Castillo de Cuervonegro y combate final contra el Rey Hueco
 - [ ] Música (ahora solo hay efectos)
@@ -159,37 +180,49 @@ fragmentos antes de que el Sello ceda.
   Orden de la Brasa; lleva tres siglos ardiendo junto al fragmento que juró
   proteger y ya no distingue amigo de enemigo.
 
+- El Vigía de la Tormenta: jefe de la Torre. Un grifo de piedra y bronce que
+  la Orden del Vendaval dejó de guardia en la cima. Lleva al cuello la argolla
+  con la que los monjes lo ataban: su punto débil.
+
 ### 3.7 Arco de esta versión
-1. Brezal: Maelis entrega Brasa.
+1. Brezal: Maelis entrega Brasa. Bruna y Lina piden ayuda (misiones).
 2. Quemar las zarzas del este y cruzar el bosque de Sauceumbrío.
-3. Oswin enseña Revelación.
-4. Ruinas de Piedralba: entrada a la Cripta de las Brasas.
-5. Cripta: conseguir Vendaval, la llave del jefe y vencer a Ser Caldric.
-6. Fragmento de la Brasa obtenido (1 de 3).
-7. Opcional: con Vendaval, disipar la niebla del oeste y hallar ÉGIDA en el
-   santuario; con Revelación, encontrar el corazón oculto del lago.
-8. La puerta de Cuervonegro pide los tres fragmentos: "Continuará".
+3. Ruinas de Piedralba: Cripta de las Brasas. Premio: VENDAVAL.
+4. Ser Caldric; Fragmento de la Brasa (1 de 3). Maelis señala la Torre.
+5. Vendaval disipa el remolino de ceniza al este de Sauceumbrío Norte.
+6. Sendero de las Cumbres -> Torre del Vendaval. Premio: GANCHO.
+7. El Vigía de la Tormenta; Fragmento del Vendaval (2 de 3).
+8. Maelis habla del tercero, bajo el pantano: "Continuará".
+Secundarias en cualquier momento: farolillos de Oswin (REVELACIÓN), muñeca
+de Lina, placas para Bruna (espada templada), santuario (ÉGIDA), piezas de
+corazón del lago, el zarzal y la isla de la ladera.
 
 ---------------------------------------------------------------------------
 ## 4. EL MUNDO
 ---------------------------------------------------------------------------
-### 4.1 Supramundo (3 x 3 pantallas, 60 x 36 tiles)
+### 4.1 Supramundo (4 x 3 pantallas, 80 x 36 tiles)
 
-    +---------------------+---------------------+---------------------+
-    | SANTUARIO OLVIDADO  | PUERTA DE           | RUINAS DE           |
-    | cofre: Égida        | CUERVONEGRO         | PIEDRALBA           |
-    |                     | (sellada, 3 fragm.) | entrada a la Cripta |
-    +---------------------+---------------------+---------------------+
-    | CLARO DE CENIZA     | CRUCE DEL REY       | SAUCEUMBRÍO NORTE   |
-    | niebla (Vendaval)   | guardia Tobías      | ermitaño Oswin      |
-    +---------------------+---------------------+---------------------+
-    | LAGO DEL ESPEJO     | ALDEA DE BREZAL     | SAUCEUMBRÍO SUR     |
-    | corazón oculto      | inicio, Maelis      | zarzas (Brasa)      |
-    +---------------------+---------------------+---------------------+
+    +----------------+----------------+----------------+----------------+
+    | SANTUARIO      | PUERTA DE      | RUINAS DE      | CIMA DEL       |
+    | OLVIDADO       | CUERVONEGRO    | PIEDRALBA      | VENDAVAL       |
+    | braseros,Égida | (3 fragmentos) | -> Cripta      | -> Torre       |
+    +----------------+----------------+----------------+----------------+
+    | CLARO DE       | CRUCE DEL REY  | SAUCEUMBRÍO    | SENDERO DE LAS |
+    | CENIZA         | guardia Tobías | NORTE          | CUMBRES        |
+    | niebla,farol 3 |                | Oswin, muñeca  | viento, abismo |
+    |                |                | remolino (E)   |                |
+    +----------------+----------------+----------------+----------------+
+    | LAGO DEL       | ALDEA DE       | SAUCEUMBRÍO    | LADERA DEL     |
+    | ESPEJO         | BREZAL         | SUR            | VIENTO         |
+    | farol 2, cofre | Maelis, Bruna, | farol 1,       | isla (Gancho)  |
+    | oculto (pieza) | Lina           | zarzal (pieza) | pieza          |
+    +----------------+----------------+----------------+----------------+
 
 Conexiones: Brezal -> este (zarzas) -> Sauceumbrío sur -> norte -> Oswin ->
-norte -> Piedralba. Brezal -> norte -> Cruce -> norte -> Puerta. Cruce ->
-oeste -> Claro de Ceniza -> norte (niebla) -> Santuario. Brezal -> oeste -> Lago.
+norte -> Piedralba. Sauceumbrío norte -> este (remolino, Vendaval) -> Sendero
+-> norte -> Cima del Vendaval (Torre); Sendero -> sur -> Ladera. Brezal ->
+norte -> Cruce -> norte -> Puerta. Cruce -> oeste -> Claro -> norte (niebla)
+-> Santuario. Brezal -> oeste -> Lago.
 
 ### 4.2 Cripta de las Brasas (3 x 3 salas)
 
@@ -216,8 +249,36 @@ Recorrido previsto:
    lado del foso -> se extiende el puente.
 6. Sala de emboscada: se cierran las rejas; vencer a todos -> cofre con VENDAVAL.
 7. Volver a la sala del bloque: Vendaval disipa la niebla del norte.
-8. Sala del abismo: Revelación muestra el puente oculto -> LLAVE DEL JEFE.
+8. Sala del abismo: un Vendaval al molino tiende el puente -> LLAVE DEL JEFE.
 9. Cámara del Guardián: Ser Caldric.
+
+### 4.3 Torre del Vendaval (3 x 4 salas, 4 pisos)
+Cada fila es un piso; los pisos solo se comunican por escaleras.
+
+    CIMA        |  (muro)          | CIMA DE LA       | TERRAZA DE LA    |
+                |                  | TORMENTA (JEFE)  | TORMENTA         |
+    PLANTA 2    | GALERÍA DE LOS   | SALA DE LA LLAVE | PASILLO DEL      |
+                | POSTES           | cofre isla       | VENDAVAL         |
+    PLANTA 1    | SALA DEL GANCHO  | SALA DEL PUENTE  | RELLANO ESTE     |
+                | emboscada        | cristal, mapa    | gárgolas         |
+    PLANTA BAJA | SALA DE LAS      | VESTÍBULO DE LOS | PUERTA DE LA     |
+                | CORRIENTES       | VIENTOS (entrada)| ESCALERA         |
+
+Recorrido previsto:
+1. Vestíbulo: inscripción con pistas (el escudo aguanta el viento).
+2. Sala de las Corrientes (oeste): una corriente empuja al abismo. Vendaval al
+   molino desde la franja en calma de la entrada -> se para -> LLAVE.
+3. Puerta de la Escalera (este): abrir la cerradura y subir a la planta 1.
+4. Rellano Este: gárgolas. Sala del Puente: disparar al cristal del otro lado
+   del abismo -> puente. Cofre con el MAPA.
+5. Sala del Gancho: emboscada (caballero y gárgolas) -> cofre con el GANCHO.
+   Gancho al poste de la repisa norte -> escalera a la planta 2.
+6. Galería de los Postes: de poste en poste sobre el cielo (una corriente
+   empuja hacia abajo en la isla del medio).
+7. Sala de la Llave: Gancho al cofre de la isla -> LLAVE; poste del otro lado.
+8. Pasillo del Vendaval: viento de frente muy fuerte; encadenar dos postes
+   (el gancho pasa de largo el poste al que estás agarrado) -> LLAVE DEL JEFE.
+9. Terraza de la Tormenta -> puerta del jefe -> el Vigía de la Tormenta.
 
 ---------------------------------------------------------------------------
 ## 5. CONTROLES
@@ -226,6 +287,7 @@ Recorrido previsto:
     Espada ................. Espacio o J
     Escudo (mantener) ...... Shift o K
     Lanzar hechizo ......... L o F
+    Gancho ................. G
     Cambiar hechizo ........ 1, 2, 3, 4  (o Q para el siguiente)
     Hablar / abrir / leer .. E o Enter
     Mapa de mazmorra ....... M
@@ -272,7 +334,7 @@ Recorrido previsto:
 - Regeneración pasiva tras 1,2 s sin lanzar hechizos.
 - Los viales de maná (botín) recargan 12 puntos.
 - Enfriamiento global entre hechizos: 0,35 s.
-- Los hechizos se aprenden de NPCs o cofres; el activo se ve en el HUD.
+- Los hechizos se aprenden de NPCs, misiones o cofres; el activo se ve en el HUD.
 
 ### 6.6 Hechizos y su uso en el entorno
 - BRASA (ataque): bola de fuego recta. Enciende antorchas, quema zarzas,
@@ -298,12 +360,53 @@ Recorrido previsto:
 - Lo resuelto queda guardado en la partida.
 
 ### 6.8 Progresión (qué desbloquea qué)
-    Brasa ........ zarzas del este de Brezal  -> bosque y ruinas
-    Revelación ... puente oculto de la Cripta -> llave del jefe
-                   cofre oculto del lago      -> contenedor de corazón
-    Vendaval ..... niebla de la Cripta        -> sala del abismo
-                   niebla del Claro de Ceniza -> santuario (Égida)
-    3 fragmentos . puerta de Cuervonegro      -> (futuro)
+    Brasa (Maelis) ........ zarzas del este           -> bosque y Cripta
+                            farolillos de la Vigilia  -> Revelación (Oswin)
+    Vendaval (Cripta) ..... remolino de Sauceumbrío N.-> Cumbres y Torre
+                            niebla del Claro          -> santuario (Égida)
+                            molinos, niebla de Cripta -> llave del jefe
+    Gancho (Torre) ........ postes y cofres lejanos   -> pisos 2-4 de la Torre
+                            isla de la Ladera         -> pieza de corazón
+                            argolla del Vigía         -> derribarlo
+    Revelación (misión) ... cofre oculto del lago     -> pieza de corazón
+    3 fragmentos .......... puerta de Cuervonegro     -> (futuro)
+
+### 6.12 Gancho
+- Tecla G. Sale en la dirección en la que mira el héroe hasta 7 casillas.
+- Postes con argolla y cofres: el héroe sale volando hasta ellos por encima
+  de abismos y agua (sin colisiones durante el tirón) y aterriza delante.
+- Si ya está agarrado a un poste, el gancho pasa de largo hacia el siguiente.
+- Enemigos: 1 de daño y aturdidos 1,5 s. Gárgolas en vuelo: derribadas.
+  Vigía de la Tormenta: si atrapa su argolla, lo estrella contra el suelo.
+- Corazones, viales y objetos de misión: los trae hasta el héroe.
+- Cristales: los activa. Vasijas y arbustos: los rompe.
+- Muros, columnas y demás: rebota con un chasquido.
+
+### 6.13 Abismos y corrientes de viento
+- Los abismos (fosos de la Cripta y cielo abierto de la Torre y las Cumbres)
+  se pueden pisar: el héroe cae, pierde medio corazón y vuelve al último sitio
+  seguro (lejos de abismos y fuera de corrientes).
+- Corrientes de viento: zonas que empujan al héroe en una dirección (de 80 a
+  230 px/s). Con el escudo alzado el empuje se reduce a menos de la mitad.
+  Algunas se apagan con un molino (Vendaval). Se ven como rachas de partículas.
+- Los enemigos no caen a los abismos (no los pisan).
+
+### 6.14 Misiones secundarias
+    Misión                      Quién    Qué hay que hacer                      Premio
+    --------------------------  -------  -------------------------------------  ----------------
+    Los farolillos de la Vigilia Oswin   encender con Brasa 3 farolillos        REVELACIÓN
+                                         (Sauceumbrío Sur, Lago, Claro)
+    La muñeca de Lina           Lina     encontrar a Pip entre los arbustos     pieza de corazón
+                                         de Sauceumbrío Norte
+    Acero hueco                 Bruna    3 placas de Caballeros Huecos          espada templada
+                                         (solo caen con la misión activa)       (daño 3)
+    El tesoro del lago          -        Revelación al final de la lengua de    pieza de corazón
+                                         tierra del Lago del Espejo
+    El zarzal                   -        quemar el zarzal de Sauceumbrío Sur    pieza de corazón
+    La isla de la ladera        -        Gancho al poste de la isla             pieza de corazón
+    El Santuario Olvidado       Tobías   Vendaval a la niebla del Claro y       ÉGIDA
+                                         Brasa a los dos braseros del altar
+4 piezas de corazón forman un corazón nuevo. El diario está en la pausa.
 
 ### 6.9 Cámara
 - La cámara está limitada a la pantalla actual (20 x 12 tiles).
@@ -341,14 +444,16 @@ Recorrido previsto:
 ---------------------------------------------------------------------------
 ### 7.1 Héroe
     PV iniciales ................ 6  (3 corazones)
-    PV máximos en esta versión .. 10 (5 corazones: +1 jefe, +1 lago)
+    PV máximos en esta versión .. 12 (6 corazones: +1 por jefe, +1 por 4 piezas)
     PV máximos previstos ........ 20 (10 corazones)
     Maná máximo ................. 40
     Regeneración de maná ........ 3 por segundo (tras 1,2 s sin lanzar)
     Velocidad ................... 250 px/s (3,9 tiles/s)
     Velocidad con escudo ........ 110 px/s
-    Daño de espada .............. 2
-    Duración del golpe .......... 0,22 s
+    Daño de espada .............. 2 (templada: 3)
+    Duración del golpe .......... 0,25 s
+    Caída a un abismo ........... 1 PV (medio corazón)
+    Gancho ...................... 7 casillas, sale a 900 px/s, tira a 820 px/s
     Invulnerabilidad tras daño .. 1,0 s
     Retroceso al recibir daño ... 420 px/s durante 0,16 s
 
@@ -371,6 +476,13 @@ Recorrido previsto:
                                   carga 320 px/s       línea (6 tiles) avisa 0,5 s y
                                                        carga; luego queda 0,9 s
                                                        expuesto.
+
+    Gárgola              4   2    vuelo 200 px/s       Posada es piedra (invulnerable).
+                                  picado 430 px/s      A 4,5 casillas despierta, vuela
+                                                       en círculos alto (la espada no
+                                                       llega) y cada 1,5 s se lanza en
+                                                       picado. Gancho o Vendaval la
+                                                       derriban 2 s; Brasa le da en vuelo.
 
 Reglas del Caballero Hueco:
 - De frente su escudo desvía la espada (chispa, sin daño, empuja al héroe).
@@ -415,6 +527,25 @@ Duración medida con juego perfecto (simulado): unos 30 s usando el Vendaval
 El escudo del héroe detiene las bolas de fuego de frente, pero no la embestida.
 Recompensa: contenedor de corazón + Fragmento de la Brasa + portal de salida.
 
+### 7.4b Jefe: el Vigía de la Tormenta (Torre del Vendaval)
+    PV ............................ 40
+    Daño por contacto (picotazo) .. 2
+    Daño de pluma cortante ........ 2 (300 px/s; abanico de 3, fase 2: 5)
+    Ráfaga de aletazos ............ empuja 260 px/s desde el grifo, 1,5 s
+    Derribado con el Gancho ....... 1,5 s (fase 2: 1,1 s); espada x3
+    Picotazo tras el picado ....... 1 s en el suelo; espada 1
+    Guardia tras levantarse ....... 3 s con la argolla cubierta por las alas
+
+Truco: la ARGOLLA de bronce de su pecho.
+- Vuela alto en un ocho sobre la arena (la espada no llega; Vendaval no le hace
+  nada). Si el Gancho atrapa la argolla, se estrella contra el suelo.
+- Sin Gancho: tras cada picado se queda picoteando 1 s y la espada hace 1.
+- La arena está rodeada de cielo: sus ráfagas empujan al héroe al abismo
+  (el escudo ayuda). Cuatro postes permiten moverse rápido.
+Fase 2 (20 PV o menos): más rápido, 5 plumas, ráfagas más frecuentes, picado doble.
+Duración con juego perfecto (simulado): unos 30 s con el Gancho; alrededor de
+1 min 45 s solo con espada.
+
 ### 7.5 Botín
     Origen            Corazón (+2 PV)   Vial de maná (+12)   Nada
     ----------------  ---------------   ------------------   ----
@@ -428,19 +559,24 @@ Recompensa: contenedor de corazón + Fragmento de la Brasa + portal de salida.
     Espada de Ser Edric    inicio                        ataque cuerpo a cuerpo
     Escudo de roble        inicio                        bloqueo frontal
     Brasa                  Maelis (Brezal)               hechizo 1
-    Revelación             Oswin (Sauceumbrío norte)     hechizo 3
+    Revelación             misión de Oswin               hechizo 3
     Mapa de la Cripta      Armería                       muestra todas las salas
+    Espada templada        misión de Bruna               daño 3
+    Pieza de corazón       Lina, lago, zarzal, ladera    4 = +1 corazón
+    Gancho                 Torre: Sala del Gancho        ver 6.12
+    Mapa de la Torre       Torre: Sala del Puente        muestra todas las salas
+    Fragmento del Vendaval jefe de la Torre              2 de 3 reliquias
     Llave pequeña          Sala del bloque               abre 1 cerradura
     Vendaval               Sala de emboscada             hechizo 2
     Llave del jefe         Sala del abismo               abre la Cámara
-    Contenedor corazón     jefe / lago                   +1 corazón máximo
+    Contenedor corazón     jefes                         +1 corazón máximo
     Fragmento de la Brasa  jefe                          1 de 3 reliquias
-    Égida                  Santuario olvidado            hechizo 4
+    Égida                  Santuario olvidado (braseros) hechizo 4
 
 ---------------------------------------------------------------------------
 ## 8. ANIMACIONES (frames y velocidad)
 ---------------------------------------------------------------------------
-Todas las hojas se generan con `tools/gen_art.py`. La izquierda es la derecha
+Todas las hojas se generan con `tools/gen_sprites.py`. La izquierda es la derecha
 en espejo (flipX), así que solo se dibujan 3 direcciones: abajo, arriba, lado.
 
 ### 8.1 Humanoides (héroe, Caballero Hueco, NPCs, jefe)
@@ -467,6 +603,8 @@ usa reposo, andar, atacar (pose de carga) y daño.
     -------------------  --------  ------------  ------  ---  -----
     Limo de ceniza       64 x 64   latido/salto    4      8    sí
     Murciélago cripta    64 x 64   aleteo          4     14    sí
+    Gárgola              64 x 64   posada / vuelo  1+3   12    sí   (+ derribada)
+    Vigía de la Tormenta 192x192   vuelo           4      8    sí   (+ en tierra, derribado)
 
 ### 8.3 Objetos
     Sprite               Tamaño    Animación     Frames  FPS  Bucle
@@ -479,6 +617,10 @@ usa reposo, andar, atacar (pose de carga) y daño.
     Reja                 64 x 64   cerrada         1      -    -   (se desliza)
     Niebla de ceniza     64 x 64   ondulación      2      2    sí
     Zarza                64 x 64   estática        1      -    -   (arde: partículas)
+    Farolillo Vigilia    64 x 96   apagado/llama   1+4    6    sí
+    Molino de viento     64 x 96   girando         4     14    sí
+    Poste del Gancho     64 x 96   estático        1      -    -
+    Torre (exterior)    256 x 448  estática        1      -    -
 
 ### 8.4 Proyectiles y efectos
     Sprite               Tamaño    Animación     Frames  FPS  Bucle
@@ -488,13 +630,16 @@ usa reposo, andar, atacar (pose de carga) y daño.
     Brasa                48 x 48   vuelo           4     16    sí
     Vendaval             64 x 64   vuelo           4     16    sí
     Bola del jefe        48 x 48   vuelo           4     16    sí
+    Pluma cortante       48 x 48   estática        1      -    -   (girada)
+    Cabeza del gancho    32 x 32   estática        1      -    -   (+ cadena dibujada)
     Impacto / explosión  64 x 64   estallido       5     20    no
 
 ### 8.5 Interfaz
     Corazón 40 x 40: lleno, medio, vacío (3 frames estáticos)
     Iconos de hechizo 48 x 48: Brasa, Vendaval, Revelación, Égida (4 frames)
     Iconos de objeto 40 x 40: llave, llave del jefe, mapa, fragmento,
-                              contenedor, vial, corazón (7 frames)
+                              contenedor, vial, corazón, pieza de corazón,
+                              muñeca, placa de acero, gancho, espada (12 frames)
 
 ---------------------------------------------------------------------------
 ## 9. ESTILO VISUAL
@@ -536,19 +681,23 @@ usa reposo, andar, atacar (pose de carga) y daño.
     objects   (objetos)  todo lo interactivo; el campo "type" decide qué es
 
 Tipos de objeto: spawn, npc, sign, enemy, tree, rock, bush, house, deco,
-bramble, fog, torch, crystal, plate, block, chest, door, bridge, warp, pot, boss.
+bramble, fog, torch, crystal, plate, block, chest, door, bridge, warp, pot, boss,
+windmill, post, wind (corriente: dir, strength, off_on), qitem (objeto de misión).
 Las propiedades enlazan puzles: por ejemplo una reja con `opens_on = torches:t1`
 se abre cuando todas las antorchas con `group = t1` están encendidas.
 
-### 10.3 Formato de la partida
+### 10.3 Formato de la partida (versión 2)
     {
-      "v": 1,
-      "map": "overworld", "x": 1900, "y": 2010, "dir": "down",
+      "v": 2,
+      "map": "overworld", "spawn": "start", "x": 1900, "y": 2010, "dir": "down",
       "hp": 6, "maxHp": 6, "mana": 40, "maxMana": 40,
       "spells": ["brasa"], "spell": "brasa",
-      "keys": 0, "items": { "map": false, "bossKey": false },
-      "fragments": 0,
-      "flags": { "chest_c1": true, "door_d2": true },
+      "keys": { "cripta": 1 }, "dmap": { "cripta": true }, "bossKey": { "torre": true },
+      "gear": { "gancho": false, "sword": 1 },
+      "heartPieces": 2, "qi": { "muneca": true, "placas": 1 },
+      "fragments": 1,
+      "flags": { "chest:key1": true, "clear:cripta:2,0": true, "q:lina:start": true },
       "visited": { "cripta": ["1,2", "1,1"] },
-      "checkpoint": { "map": "overworld", "x": 1900, "y": 2010 }
+      "checkpoint": { "map": "overworld", "spawn": "start" }
     }
+Las partidas de la versión 1 se convierten al cargarlas (`src/save.js`).

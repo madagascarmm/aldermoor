@@ -18,7 +18,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
 
     this.dir = Save.data.dir || 'down';
-    this.mode = 'move';          // move | attack | cast | hurt | item | dead
+    this.mode = 'move';          // move | attack | cast | hook | hurt | fall | item | dead
+    this.safe = { x, y };        // último punto seguro, lejos de abismos (para volver al caer)
     this.guarding = false;
     this.invulnUntil = 0;
     this.egidaUntil = 0;
@@ -42,8 +43,18 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
    */
   tick(time, inp) {
     this.setDepth(this.y + 38);
+    if (this.mode === 'fall') return;
     this.setAlpha(time < this.invulnUntil && Math.floor(time / 70) % 2 ? 0.35 : 1);
     if (this.mode === 'dead' || this.mode === 'item') { this.setVelocity(0, 0); return; }
+    if (this.mode === 'hook') return;                         // lo mueve el Gancho
+    // ¿Encima de un abismo? Se cae. Si no, recordamos el sitio si es seguro.
+    if (this.overPit(0, 0)) { this.fall(); return; }
+    if (![[-26, 0], [26, 0], [0, -16], [0, 16]].some(([ox, oy]) => this.overPit(ox, oy))) {
+      // Tampoco cuenta como seguro un sitio dentro de una corriente: volverías a caer
+      const f = this.feet, sc = this.scene;
+      const w = sc.objects.windAt(f.x, f.y, sc.rooms.key);
+      if (!w.wx && !w.wy) this.safe = { x: this.x, y: this.y };
+    }
     if (time < this.knockUntil) return;                       // retroceso en curso
     if (this.mode === 'attack' || this.mode === 'cast') {
       // Pequeño paso adelante mientras dura el tajo
@@ -71,6 +82,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (inp.attack && !this.guarding) { this.attack(time); return; }
+    if (inp.hook && !this.guarding && this.useHook()) return;
     if (inp.cast && !this.guarding && this.scene.magic.cast(time)) return;
 
     const speed = this.guarding ? PLAYER.guardSpeed : PLAYER.speed;
@@ -112,6 +124,50 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.slash.setPosition(this.x, this.y + (this.dir === 'up' ? 2 : 12)).setDepth(this.depth + 2);
   }
 
+  /** ¿Hay abismo bajo los pies (desplazados ox, oy)? */
+  overPit(ox, oy) {
+    const f = this.feet;
+    const t = this.scene.ground.getTileAtWorldXY(f.x + ox, f.y + oy);
+    return !!(t && t.properties && t.properties.pit);
+  }
+
+  /** Caída a un abismo: medio corazón y vuelta al último punto seguro. */
+  fall() {
+    const scene = this.scene;
+    this.mode = 'fall';
+    this.setVelocity(0, 0);
+    this.body.enable = false;
+    if (scene.hk) scene.endHook();
+    Sfx.play('fall');
+    this.anims.play(`hero-hurt-${animDir(this.dir)}`, true);
+    scene.tweens.add({ targets: this, scale: 0.15, angle: 300, alpha: 0, y: this.y + 20, duration: 520, ease: 'Quad.in' });
+    scene.time.delayedCall(700, () => {
+      const S = Save.data;
+      S.hp = Math.max(0, S.hp - 1);
+      this.setScale(1).setAngle(0).setAlpha(1);
+      this.setPosition(this.safe.x, this.safe.y);
+      this.body.enable = true;
+      this.body.reset(this.safe.x, this.safe.y);
+      if (S.hp <= 0) { this.mode = 'move'; this.die(); return; }
+      this.mode = 'move';
+      this.invulnUntil = scene.time.now + PLAYER.iframes;
+      this.playAnim('idle');
+    });
+  }
+
+  /** Lanza el Gancho si lo tiene. */
+  useHook() {
+    if (!Save.data.gear.gancho || this.scene.hk) return false;
+    this.mode = 'hook';
+    this.setVelocity(0, 0);
+    this.setFlipX(this.dir === 'left');
+    this.anims.play(`hero-cast-${animDir(this.dir)}`, true);
+    this.anims.stop();
+    this.setFrame({ down: 13, up: 29, left: 45, right: 45 }[this.dir]);
+    this.scene.startHook();
+    return true;
+  }
+
   castPose(time) {
     this.mode = 'cast';
     this.busyUntil = time + 200;
@@ -142,7 +198,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
    */
   damage(amount, src, { blockable = true } = {}) {
     const now = this.scene.time.now;
-    if (this.mode === 'dead' || this.mode === 'item') return false;
+    if (this.mode === 'dead' || this.mode === 'item' || this.mode === 'fall') return false;
     if (now < this.invulnUntil || now < this.egidaUntil) return false;
     if (blockable && this.guarding && this.facing(src)) {
       Sfx.play('block');
@@ -152,6 +208,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       return 'block';
     }
     const S = Save.data;
+    if (this.scene.hk) this.scene.endHook();
     S.hp = Math.max(0, S.hp - amount);
     this.invulnUntil = now + PLAYER.iframes;
     this.mode = 'hurt';
