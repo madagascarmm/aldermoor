@@ -38,6 +38,28 @@ export const ENEMIES = {
   slime:  { hp: 2, damage: 1, hop: 150, wait: 900, hopTime: 420 },
   bat:    { hp: 1, damage: 1, speed: 210, sight: 5 * TILE },
   knight: { hp: 6, damage: 2, patrol: 70, charge: 320, sight: 6 * TILE, alert: 500, recover: 900 },
+  // Llama errante: rebota por la sala; la espada no le hace nada mientras arde.
+  // Un Vendaval la apaga y cae al suelo unos segundos (entonces muere de un tajo).
+  wisp:   { hp: 2, damage: 2, speed: 150, ember: 3200 },
+};
+
+// Minijefe de la Cripta: el Carcelero. Escudo de madera de frente (Brasa lo quema)
+// y una bola de hierro con cadena que gira a su alrededor o lanza al héroe.
+export const CARCELERO = {
+  name: 'El Carcelero de la Cripta',
+  hp: 30,
+  contact: 1,
+  ball: 2,             // daño de la bola
+  stomp: 135,          // radio del pisotón (si el héroe se le pega)
+  stompDamage: 1,
+  walk: 62,
+  orbit: 104,          // radio de giro de la bola
+  spin: 3.6,           // rad/s (fase 2: 5)
+  throwEvery: 3200,    // ms entre lanzamientos (fase 2: 2300)
+  throwRange: 330,
+  throwSpeed: 560,
+  pull: 340,
+  shield: 3,           // impactos de Brasa para quemar el escudo
 };
 
 export const BOSS = {
@@ -99,9 +121,10 @@ export const ROOM_NAMES = {
     '0,3': 'Sala de las Corrientes', '1,3': 'Vestíbulo de los Vientos', '2,3': 'Puerta de la Escalera',
   },
   cripta: {
-    '0,0': 'Sala del Abismo',  '1,0': 'Cámara del Guardián', '2,0': 'Sala de Emboscada',
-    '0,1': 'Sala del Bloque',  '1,1': 'Galería Central',     '2,1': 'Sala del Cristal',
-    '0,2': 'Armería',          '1,2': 'Vestíbulo',
+    '0,0': 'Puente del Molino',   '1,0': 'Cámara del Guardián', '2,0': 'Celda del Carcelero', '3,0': 'Sala de la Llave Mayor',
+    '0,1': 'Sala de la Niebla',   '1,1': 'Antecámara',          '2,1': 'Pasillo de los Caballeros', '3,1': 'Molinos Gemelos',
+    '0,2': 'Sala de la Losa',     '1,2': 'Gran Salón',          '2,2': 'Puente de Cristal', '3,2': 'Galería de las Llamas Errantes',
+    '0,3': 'Osario',              '1,3': 'Vestíbulo',           '2,3': 'Galería de las Antorchas Fugaces',
   },
 };
 // Mazmorras: sala del jefe, punto de salida en el supramundo y objeto del fragmento

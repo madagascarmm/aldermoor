@@ -4,7 +4,9 @@
 // 'zone' es un cuerpo estático de Arcade Physics que bloquea el paso.
 // El estado persistente se guarda como banderas en la partida:
 //   torch:<id>  crystal:<id>  plate:<id>  chest:<id>  door:<id>  burn:<id>  fog:<id>
-//   reveal:<id>  torches:<grupo>  clear:<mapa>:<sala>  mill:<id>
+//   reveal:<id>  torches:<grupo>  clear:<mapa>:<sala>  mill:<id>  mills:<grupo>  flame:<id>
+// Antorchas y molinos con la propiedad 'timer' se apagan/paran solos: hay que
+// activar todo su grupo a la vez (entonces se quedan así para siempre).
 // Un objeto con la propiedad opens_on / appears_on reacciona cuando se activa esa bandera.
 import { TILE, SCREEN_W, SCREEN_H } from '../config.js';
 import { Save } from '../save.js';
@@ -165,6 +167,7 @@ export default class Objects {
   }
 
   light(r, fx) {
+    this.stopTimer(r);
     if (r.lit) return;
     r.lit = true;
     r.sprite.play(r.key + '-lit');
@@ -181,11 +184,111 @@ export default class Objects {
     this.zone(r, cx, cy + 4, 40, 44);
   }
 
+  /**
+   * Temporizador de antorchas y molinos de grupo: al acabar se apagan/paran;
+   * en los dos últimos segundos parpadean (o se frenan) y suena un tic-tac.
+   */
+  startTimer(r, onWarn) {
+    const scene = this.scene;
+    this.stopTimer(r);
+    const end = scene.time.now + r.p.timer;
+    r.ev = scene.time.delayedCall(r.p.timer, () => { this.stopTimer(r); this.douse(r); });
+    r.tickEv = scene.time.addEvent({
+      delay: 250, loop: true,
+      callback: () => {
+        const left = end - scene.time.now;
+        if (left > 2000) return;
+        onWarn(left);
+        if (r.room === scene.rooms.key) Sfx.play('tick');
+      },
+    });
+  }
+
+  stopTimer(r) {
+    if (r.ev) { r.ev.remove(false); r.ev = null; }
+    if (r.tickEv) { r.tickEv.remove(false); r.tickEv = null; }
+    if (r.type === 'torch' && r.sprite) r.sprite.setAlpha(1);
+    if (r.type === 'windmill' && r.sprite) r.sprite.anims.timeScale = 1;
+  }
+
+  /** Antorcha de llama fugaz: arde unos segundos y se apaga sola. */
+  lightTimed(r) {
+    this.light(r, true);
+    this.startTimer(r, () => r.sprite.setAlpha(r.sprite.alpha < 1 ? 1 : 0.55));
+  }
+
+  /** Apaga una antorcha (o para un molino) de un grupo aún sin resolver. */
+  douse(r) {
+    const scene = this.scene;
+    const g = r.p.group;
+    if (g && (Save.flag('torches:' + g) || Save.flag('mills:' + g))) return;
+    if (r.type === 'torch') {
+      if (!r.lit) return;
+      r.lit = false;
+      r.sprite.stop(); r.sprite.setFrame(0).setAlpha(1);
+      if (r.extra) { r.extra.destroy(); r.extra = null; }
+      if (r.room === scene.rooms.key) {
+        Sfx.play('douse');
+        scene.puff(r.sprite.x, r.sprite.y - 62, 0x8a8698, 10, false);
+      }
+    } else if (r.type === 'windmill') {
+      if (!r.on) return;
+      r.on = false;
+      r.sprite.stop(); r.sprite.setFrame(0);
+      if (r.room === scene.rooms.key) Sfx.play('douse');
+    }
+  }
+
   make_windmill(o, p, cx, cy, room) {
     const y = o.y + TILE - 2;
     const s = this.scene.add.sprite(cx, y, 'windmill', 0).setOrigin(0.5, 1).setDepth(y - 8);
     const r = this.rec('windmill', room, p, { sprite: s, on: false });
     this.zone(r, cx, cy - 10, 44, 64);
+  }
+
+  spin(r, fx) {
+    this.stopTimer(r);
+    if (r.on && r.sprite.anims.isPlaying) return;
+    r.on = true;
+    r.sprite.play('windmill-spin', true);
+    if (fx) { Sfx.play('switch'); this.scene.puff(r.sprite.x, r.sprite.y - 60, 0xd8f8ff, 14); }
+  }
+
+  /** Molino con temporizador: gira unos segundos y se va frenando. */
+  spinTimed(r) {
+    this.spin(r, true);
+    this.startTimer(r, (left) => { r.sprite.anims.timeScale = Math.max(0.25, left / 2000); });
+  }
+
+  /** Muro de llamas eternas: cierra un paso. Solo un Vendaval lo apaga. */
+  make_flamewall(o, p, cx, cy, room) {
+    const sprites = [];
+    for (let y = 0; y < o.height / TILE; y++) {
+      for (let x = 0; x < o.width / TILE; x++) {
+        const bx = o.x + x * TILE + 32, by = o.y + y * TILE + TILE;
+        const s = this.scene.add.sprite(bx, by + 6, 'flamewall', 0).setOrigin(0.5, 1).setDepth(by + 20);
+        s.play({ key: 'flamewall-burn', startFrame: (x + y * 2) % 4 });
+        sprites.push(s);
+      }
+    }
+    const r = this.rec('flamewall', room, p, { sprites, x: cx, y: cy });
+    r.extra = this.scene.add.image(cx, cy - 10, 'glow').setTint(0xff7a30).setBlendMode('ADD').setAlpha(0.45)
+      .setScale(Math.max(o.width, o.height) / 110).setDepth(8000);
+    this.scene.tweens.add({ targets: r.extra, alpha: 0.3, duration: 300, yoyo: true, repeat: -1 });
+    this.zone(r, cx, cy, o.width - 4, o.height - 4);
+  }
+
+  quench(r, fx) {
+    const sprites = r.sprites;
+    r.sprites = [];
+    if (fx) {
+      Sfx.play('steam');
+      sprites.forEach((s, i) => {
+        this.scene.puff(s.x, s.y - 30, 0xcfd4e0, 12, false);
+        this.scene.tweens.add({ targets: s, scaleY: 0.1, alpha: 0, delay: i * 70, duration: 380, onComplete: () => s.destroy() });
+      });
+    } else sprites.forEach((s) => s.destroy());
+    this.kill(r);
   }
 
   /** Objeto de misión en el suelo (se recoge al pisarlo). */
@@ -344,6 +447,8 @@ export default class Objects {
       if (!r.alive) continue;
       if (r.p.opens_on === name || r.p.appears_on === name) this.trigger(r, fx);
       if (r.type === 'wind' && r.p.off_on === name) this.setWind(r, false);
+      if (kind === 'torches' && r.type === 'torch' && r.p.group === id) this.light(r, fx);
+      if (kind === 'mills' && r.type === 'windmill' && r.p.group === id) this.spin(r, false);
       if (kind === 'clear' && r.type === 'door' && r.p.ambush && `${this.scene.mapKey}:${r.room}` === id) this.setDoor(r, false, fx);
       if (r.id !== id) continue;
       if (kind === 'torch' && r.type === 'torch') this.light(r, fx);
@@ -363,9 +468,9 @@ export default class Objects {
         r.sprite.setFrame(1);
         this.setPresent(r, true);
       } else if (kind === 'mill' && r.type === 'windmill') {
-        r.on = true;
-        r.sprite.play('windmill-spin');
-        if (fx) { Sfx.play('switch'); this.scene.puff(r.sprite.x, r.sprite.y - 60, 0xd8f8ff, 14); }
+        this.spin(r, fx);
+      } else if (kind === 'flame' && r.type === 'flamewall') {
+        this.quench(r, fx);
       } else if (kind === 'door' && r.type === 'door') this.setDoor(r, false, fx);
       else if (kind === 'burn' && (r.type === 'bramble')) this.burn(r, fx);
       else if (kind === 'fog' && r.type === 'fog') this.dispel(r, fx);
@@ -423,13 +528,26 @@ export default class Objects {
     const scene = this.scene;
     const fire = shot.kind === 'fire', wind = shot.kind === 'wind';
     if (r.type === 'torch' && fire && !r.lit) {
-      scene.setFlag('torch:' + r.id);
       const g = r.p.group;
-      if (g && this.list.filter((q) => q.type === 'torch' && q.p.group === g).every((q) => q.lit)) {
+      if (r.p.timer) this.lightTimed(r);
+      else scene.setFlag('torch:' + r.id);
+      if (g && !Save.flag('torches:' + g) && this.list.filter((q) => q.type === 'torch' && q.p.group === g).every((q) => q.lit)) {
+        if (r.p.timer) this.list.filter((q) => q.type === 'torch' && q.p.group === g).forEach((q) => this.light(q, false));
         scene.time.delayedCall(350, () => { Sfx.play('secret'); scene.setFlag('torches:' + g); scene.onGroupDone(g); });
       }
     } else if (r.type === 'windmill' && wind && !r.on) {
-      scene.setFlag('mill:' + r.id);
+      const g = r.p.group;
+      if (r.p.timer) {
+        this.spinTimed(r);
+        const all = this.list.filter((q) => q.type === 'windmill' && q.p.group === g);
+        if (g && all.every((q) => q.on)) {
+          all.forEach((q) => this.spin(q, false));
+          scene.time.delayedCall(350, () => { Sfx.play('secret'); scene.setFlag('mills:' + g); });
+        }
+      } else scene.setFlag('mill:' + r.id);
+    } else if (r.type === 'flamewall') {
+      if (wind) scene.setFlag('flame:' + r.id);
+      else if (fire) scene.hint('flame_fire', 'El fuego solo aviva estas llamas. Haría falta un viento fuerte.');
     } else if (r.type === 'crystal' && !r.on) {
       Sfx.play('switch');
       scene.setFlag('crystal:' + r.id);

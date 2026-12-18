@@ -87,6 +87,10 @@ const SOUNDS = {
   latch:  () => { tone(700, 0.08, { type: 'square', vol: 0.08 }); tone(1050, 0.1, { type: 'triangle', vol: 0.1, delay: 0.05 }); },
   screech: () => { tone(1400, 0.5, { to: 700, type: 'sawtooth', vol: 0.1 }); noise(0.5, { freq: 2500, vol: 0.1 }); },
   gust:   () => noise(1.2, { freq: 700, to: 2600, vol: 0.2, q: 0.6 }),
+  tick:   () => tone(1320, 0.04, { type: 'square', vol: 0.05 }),
+  douse:  () => noise(0.4, { freq: 1600, to: 400, vol: 0.12 }),
+  chain:  () => { noise(0.12, { freq: 2600, vol: 0.08 }); tone(1100, 0.06, { type: 'square', vol: 0.04 }); },
+  thud:   () => { noise(0.25, { freq: 160, vol: 0.3, type: 'lowpass' }); tone(70, 0.25, { to: 40, vol: 0.18 }); },
   win:    () => arp([523, 659, 784, 1047, 784, 1047, 1319], 0.14, { type: 'triangle', vol: 0.16 }),
 };
 

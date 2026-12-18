@@ -579,6 +579,12 @@ export default class WorldScene extends Phaser.Scene {
   touch(r) {
     if (!r || this.busy) return;
     if (r.type === 'door' && r.closed && r.p.kind !== 'bars') { this.tryDoor(r); return; }
+    if (r.type === 'flamewall') {
+      if (this.player.damage(1, { x: r.x, y: r.y }, { blockable: false }) === true) {
+        this.hint('flamewall', 'Llamas eternas: ni el acero ni el fuego las apagan. Hará falta un viento fuerte.');
+      }
+      return;
+    }
     if (r.type !== 'block') return;
     // Empujar bloques: caminar contra ellos 0,3 s
     const p = this.player;

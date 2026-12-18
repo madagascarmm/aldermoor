@@ -39,7 +39,7 @@ SCENERY = {'R': 'rock', 'S': 'stump', 'F': 'fence', 'W': 'well', 'C': 'column', 
 SOLID_CHARS = set('TtRSFWCjUHhGAaO')
 SIMPLE = {'b': 'bush', 'z': 'bramble', 'f': 'fog', 'o': 'pot', 'B': 'block', 'L': 'plate', 'Y': 'crystal',
           'c': 'chest', 's': 'sign', '@': 'post'}
-ENEMY = {'m': 'slime', 'v': 'bat', 'K': 'knight', 'g': 'gargoyle'}
+ENEMY = {'m': 'slime', 'v': 'bat', 'K': 'knight', 'g': 'gargoyle', 'w': 'wisp'}
 
 
 # ------------------------------------------------------------------ SUPRAMUNDO
@@ -219,10 +219,30 @@ OVERWORLD = dict(
     })
 
 # ------------------------------------------------------------------ CRIPTA
+# 4 x 4 salas (la de abajo a la derecha es roca). Primera mitad con Brasa y
+# espada; el Carcelero guarda el Vendaval, que abre la segunda mitad (muros de
+# llamas, niebla, molinos y llamas errantes).
 W20 = "#" * 20
+
+
+def mills_room():
+    rows = [list("#" + "." * 18 + "#") for _ in range(12)]
+    rows[0] = list("#########33#########")
+    rows[11] = list("#########..#########")
+    for y in (2, 3, 4):
+        rows[y] = list("#ppppppppxxpppppppp#")
+    rows[7][12] = 'w'
+    for y in (8, 9, 10):
+        rows[y][3] = 'C'; rows[y][16] = 'C'
+    rows[9][2] = 'M'; rows[9][17] = 'M'
+    rows[6][9] = 'I'
+    return ["".join(r) for r in rows]
+
+
 CRIPTA = dict(
-    name='cripta', kind='dungeon', cols=3, rows=3,
+    name='cripta', kind='dungeon', cols=4, rows=4,
     screens={
+        # ---- fila 0
         (0, 0): dict(base='dfloor', rows=[
             W20,
             "#..I.....c..M...I..#",
@@ -232,11 +252,12 @@ CRIPTA = dict(
             "#pppppppppppppxxppp#",
             "#pppppppppppppxxppp#",
             "#..................#",
-            "#....o........o....#",
+            "#....o...w....o....#",
             "#..................#",
-            "#..................#",
+            "#......w...........#",
             "#########..#########"],
-            props={'c': dict(id='bosskey', item='bossKey'), 'x': dict(id='b_abismo', opens_on='mill:m1'), 'M': dict(id='m1')}),
+            props={'c': dict(id='c2_key3', item='key'), 'x': dict(id='c2_b_molino', opens_on='mill:c2_m1'),
+                   'M': dict(id='c2_m1')}),
         (1, 0): dict(base='dred', rows=[
             W20,
             "#rrrrrrrrrrrrrrrrrr#",
@@ -256,82 +277,163 @@ CRIPTA = dict(
             "#..................#",
             "#.I......c.......I.#",
             "#..................#",
-            "#....K........v....#",
-            "#..................#",
-            "#.......v..........#",
-            "#..............m...#",
+            "#...C..........C...#",
             "#..................#",
             "#..................#",
+            "#.........Z........#",
+            "#...C..........C...#",
             "#..................#",
+            "#.I..............I.#",
             "#########55#########"],
-            props={'c': dict(id='vendaval', item='vendaval', appears_on='clear:cripta:2,0'),
+            props={'c': dict(id='c2_vendaval', item='vendaval', appears_on='clear:cripta:2,0'),
+                   'Z': dict(kind='carcelero'), '5': dict(type='door', kind='bars', ambush=True)}),
+        (3, 0): dict(base='dred', rows=[
+            W20,
+            "#rrrrrrrrrrrrrrrrrr#",
+            "#rIrrrrrrcrrrrrrrIr#",
+            "#rrrrrrrrrrrrrrrrrr#",
+            "#rrrrCrrrrrrrrCrrrr#",
+            "#rrrrrrrwrrrrrrrrrr#",
+            "#rrrrrrrrrrKrrrrrrr#",
+            "#rrrrCrrrrrrrrCrrrr#",
+            "#rrrwrrrrrrrrrrrwrr#",
+            "#rrrrrrrrrrrrrrrrrr#",
+            "#rrrrrrrrrrrrrrrrrr#",
+            "#########55#########"],
+            props={'c': dict(id='c2_bosskey', item='bossKey', appears_on='clear:cripta:3,0'),
                    '5': dict(type='door', kind='bars', ambush=True)}),
+        # ---- fila 1
         (0, 1): dict(base='dfloor', rows=[
-            "#########..#########",
-            "#........ff........#",
+            "#########11#########",
             "#..................#",
-            "#..####............#",
-            "#..#c.4......L.....#",
-            "#..####.............",
-            "#.........B.........",
+            "#..............i...#",
+            "#.....C........C...#",
+            "#.fff..............#",
+            "#.fif.......w.......",
+            "#.fff...............",
+            "#..............C...#",
             "#..................#",
-            "#....o.......o.....#",
-            "#..................#",
-            "#..................#",
+            "#.........i........#",
+            "#..o............o..#",
             W20],
-            props={'c': dict(id='key1', item='key'), 'L': dict(id='p1'),
-                   '4': dict(type='door', kind='bars', opens_on='plate:p1')}),
+            props={'1': dict(type='door', kind='bars', opens_on='torches:c2_niebla'),
+                   'i': dict(group='c2_niebla', timer=7000)}),
         (1, 1): dict(base='dfloor', rows=[
             "#########22#########",
             "#..................#",
-            "#..I...U........I..#",
+            "#..I....U......I...#",
+            "#.....C......C.....#",
             "#..................#",
+            "7..................8",
+            "7..................8",
             "#..................#",
-            "...................3",
-            "...................3",
-            "#.......K..........#",
-            "#..................#",
+            "#.....C......C.....#",
             "#..o............o..#",
             "#..................#",
             "#########..#########"],
-            props={'2': dict(type='door', kind='boss'), '3': dict(type='door', kind='lock'),
-                   'U': dict(text='edric')}),
+            props={'2': dict(type='door', kind='boss'), 'U': dict(text='llamas'),
+                   '7': dict(type='flamewall', id='c2_fw_oeste'), '8': dict(type='flamewall', id='c2_fw_atajo')}),
         (2, 1): dict(base='dfloor', rows=[
+            "#########33#########",
+            "#..................#",
+            "#.I..............I.#",
+            "#..pp..........pp..#",
+            "#..pp....K.....pp..#",
+            "8..................#",
+            "8..................#",
+            "#..pp..........pp..#",
+            "#..pp.....K....pp..#",
+            "#..................#",
+            "#..o............o..#",
+            "#########..#########"],
+            props={'3': dict(type='door', kind='lock', id='c2_lock2'),
+                   '8': dict(type='flamewall', id='c2_fw_atajo')}),
+        (3, 1): dict(base='dfloor', rows=mills_room(),
+                     props={'3': dict(type='door', kind='lock', id='c2_lock3'),
+                            'x': dict(id='c2_b_gemelos', opens_on='mills:c2_gemelos'),
+                            'M': dict(group='c2_gemelos', timer=6000)}),
+        # ---- fila 2
+        (0, 2): dict(base='dfloor', rows=[
+            W20,
+            "#..................#",
+            "#..####......C.....#",
+            "#..#c.4............#",
+            "#..####....CC......#",
+            "#..........B........",
+            "#......L............",
+            "#....C.........C...#",
+            "#..................#",
+            "#.I.....K.......I..#",
+            "#..................#",
+            W20],
+            props={'c': dict(id='c2_key2', item='key'), 'L': dict(id='c2_p1'),
+                   '4': dict(type='door', kind='bars', opens_on='plate:c2_p1')}),
+        (1, 2): dict(base='dfloor', rows=[
+            "#########..#########",
+            "#..................#",
+            "#..I....U.......I..#",
+            "#..................#",
+            "#....C........C....#",
+            "...................3",
+            "...................3",
+            "#....C........C....#",
+            "#.......K..........#",
+            "#..o............o..#",
+            "#..................#",
+            "#########..#########"],
+            props={'3': dict(type='door', kind='lock', id='c2_lock1'), 'U': dict(text='edric')}),
+        (2, 2): dict(base='dfloor', rows=[
             "#########..#########",
             "#..............Y...#",
             "#ppppppppxxpppppppp#",
             "#ppppppppxxpppppppp#",
             "#..................#",
-            "...................#",
-            "...................#",
+            "...................9",
+            "...................9",
             "#....o.............#",
-            "#..........m.......#",
+            "#.....v.......v....#",
             "#..I............I..#",
             "#..................#",
             W20],
-            props={'Y': dict(id='c1'), 'x': dict(id='b_cristal', opens_on='crystal:c1')}),
-        (0, 2): dict(base='dfloor', rows=[
+            props={'Y': dict(id='c2_c1'), 'x': dict(id='c2_b_cristal', opens_on='crystal:c2_c1'),
+                   '9': dict(type='flamewall', id='c2_fw_este')}),
+        (3, 2): dict(base='dfloor', rows=[
+            "#########66#########",
+            "#..................#",
+            "#.I..............I.#",
+            "#..................#",
+            "#....C........C....#",
+            "..........w........#",
+            "..............w....#",
+            "#....C........C....#",
+            "#....w.............#",
+            "#..o............o..#",
+            "#..................#",
+            W20],
+            props={'6': dict(type='door', kind='bars', opens_on='clear:cripta:3,2')}),
+        # ---- fila 3
+        (0, 3): dict(base='dfloor', rows=[
             W20,
             "#..................#",
-            "#.I......c.......I.#",
-            "#..................#",
-            "#....m.......v.....#",
+            "#.I..C......C...I..#",
+            "#.......v..........#",
+            "#..o...........m...#",
             "#...................",
-            "#...................",
-            "#.......m..........#",
-            "#..v...........o...#",
+            "#....c..............",
+            "#..........v.......#",
+            "#..m...............#",
+            "#..C......o...C....#",
             "#..................#",
-            "#..o...............#",
             W20],
-            props={'c': dict(id='map', item='map')}),
-        (1, 2): dict(base='dfloor', rows=[
+            props={'c': dict(id='c2_map', item='map', appears_on='clear:cripta:0,3')}),
+        (1, 3): dict(base='dfloor', rows=[
             "#########11#########",
             "#..................#",
             "#.I..............I.#",
             "#.....i......i.....#",
             "#..................#",
-            "...................#",
-            "...................#",
+            "....................",
+            "....................",
             "#..................#",
             "#..o............o..#",
             "#........P.........#",
@@ -339,7 +441,22 @@ CRIPTA = dict(
             W20],
             props={'1': dict(type='door', kind='bars', opens_on='torches:vest'), 'i': dict(group='vest'),
                    'P': dict(name='entry')}),
-        (2, 2): dict(base='dwall', rows=[W20] * 12),
+        (2, 3): dict(base='dfloor', rows=[
+            W20,
+            "#........U.........#",
+            "#..i...............#",
+            "#..................#",
+            "#...pppp....pppp...#",
+            "....pppp....pppp...#",
+            "....pppp..c.pppp.i.#",
+            "#...pppp....pppp...#",
+            "#..................#",
+            "#..o.....i......o..#",
+            "#..m...........m...#",
+            W20],
+            props={'i': dict(group='c2_fugaz', timer=10000), 'U': dict(text='fugaz'),
+                   'c': dict(id='c2_key1', item='key', appears_on='torches:c2_fugaz')}),
+        (3, 3): dict(base='dwall', rows=[W20] * 12),
     })
 
 # ------------------------------------------------------------------ TORRE DEL VENDAVAL
@@ -680,11 +797,11 @@ def build(spec):
             elif c == 'Z':
                 add('boss', x, y, kind=pr.get('kind', 'boss'))
             elif c in 'iI':
-                add('torch', x, y, id=pr.get('id', uid), lit=(c == 'I'), group=pr.get('group'))
+                add('torch', x, y, id=pr.get('id', uid), lit=(c == 'I'), group=pr.get('group'), timer=pr.get('timer'))
             elif c == 'n':      # farolillo de la Vigilia (se enciende con Brasa)
                 add('torch', x, y, id=pr.get('id', uid), lit=False, group=pr.get('group'), sprite='lantern')
             elif c == 'M':      # molino de viento (interruptor de Vendaval)
-                add('windmill', x, y, id=pr.get('id', uid))
+                add('windmill', x, y, id=pr.get('id', uid), group=pr.get('group'), timer=pr.get('timer'))
             elif c == 'd':      # objeto de misión tirado en el suelo
                 add('qitem', x, y, id=pr.get('id', uid), item=pr.get('item'))
             elif c in SIMPLE:
@@ -692,7 +809,7 @@ def build(spec):
                 add(SIMPLE[c], x, y, **pr)
             elif c.isdigit():
                 typ = pr.pop('type')
-                w, h = group(x, y, c) if typ == 'door' else (1, 1)
+                w, h = group(x, y, c) if typ in ('door', 'flamewall') else (1, 1)
                 pr.setdefault('id', uid)
                 add(typ, x, y, w, h, **pr)
             elif c in 'hA':

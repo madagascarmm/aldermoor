@@ -112,8 +112,15 @@ Leyenda: [x] hecho en esta versión · [ ] pendiente
 - [x] Torre de 4 pisos y 11 salas, escaleras entre pisos
 - [x] Jefe: el Vigía de la Tormenta (truco: la argolla del pecho)
 
+### Versión 1.4 — Cripta de las Brasas ampliada
+- [x] Cripta de 15 salas (antes 8), con dos mitades: antes y después del Vendaval
+- [x] Antorchas fugaces y molinos con temporizador (activar el grupo a la vez)
+- [x] Muros de llamas eternas (solo los apaga Vendaval) y atajos
+- [x] Llama errante (enemigo nuevo)
+- [x] Minijefe: el Carcelero (escudo de madera que arde, bola con cadena)
+- [x] Las partidas a medias en la Cripta antigua la empiezan de nuevo
+
 ### Pendiente para versiones futuras
-- [ ] Cripta de las Brasas ampliada (más salas, puzles y enemigos) — en curso
 - [ ] Mazmorra 3: Catacumbas de la Vigilia (fragmento de la Vigilia)
 - [ ] Interior del Castillo de Cuervonegro y combate final contra el Rey Hueco
 - [ ] Música (ahora solo hay efectos)
@@ -224,33 +231,54 @@ norte -> Piedralba. Sauceumbrío norte -> este (remolino, Vendaval) -> Sendero
 norte -> Cruce -> norte -> Puerta. Cruce -> oeste -> Claro -> norte (niebla)
 -> Santuario. Brezal -> oeste -> Lago.
 
-### 4.2 Cripta de las Brasas (3 x 3 salas)
+### 4.2 Cripta de las Brasas (4 x 4 salas, 15 salas)
+Primera mitad con Brasa, espada y bloques; el Carcelero guarda el VENDAVAL,
+que abre la segunda mitad (muros de llamas, niebla, molinos, llamas errantes).
 
-    +---------------------+---------------------+---------------------+
-    | SALA DEL ABISMO     | CÁMARA DEL GUARDIÁN | SALA DE EMBOSCADA   |
-    | puente oculto       | JEFE                | cofre: Vendaval     |
-    | cofre: llave jefe   |                     |                     |
-    +---------------------+---------------------+---------------------+
-    | SALA DEL BLOQUE     | GALERÍA CENTRAL     | SALA DEL CRISTAL    |
-    | cofre: llave        | puerta del jefe (N) | foso + cristal      |
-    | niebla al norte     | puerta con llave (E)|                     |
-    +---------------------+---------------------+---------------------+
-    | ARMERÍA             | VESTÍBULO           |      (roca)         |
-    | cofre: mapa         | 2 antorchas         |                     |
-    +---------------------+---------------------+---------------------+
+    +----------------+----------------+----------------+----------------+
+    | PUENTE DEL     | CÁMARA DEL     | CELDA DEL      | SALA DE LA     |
+    | MOLINO         | GUARDIÁN       | CARCELERO      | LLAVE MAYOR    |
+    | molino, llave 3| JEFE: Caldric  | minijefe,      | emboscada,     |
+    |                |                | VENDAVAL       | LLAVE DEL JEFE |
+    +----------------+----------------+----------------+----------------+
+    | SALA DE LA     | ANTECÁMARA     | PASILLO DE LOS | MOLINOS        |
+    | NIEBLA         | puerta jefe (N)| CABALLEROS     | GEMELOS        |
+    | niebla + 3     | llamas O y E   | cerradura (N)  | 2 molinos a la |
+    | antorchas 7 s  |                | llamas (O)     | vez, cerradura |
+    +----------------+----------------+----------------+----------------+
+    | SALA DE LA     | GRAN SALÓN     | PUENTE DE      | GALERÍA DE LAS |
+    | LOSA           | cerradura (E)  | CRISTAL        | LLAMAS         |
+    | bloque, llave 2| inscripción    | cristal, llamas| ERRANTES       |
+    +----------------+----------------+----------------+----------------+
+    | OSARIO         | VESTÍBULO      | GALERÍA DE LAS |    (roca)      |
+    | despejar: MAPA | 2 antorchas    | ANTORCHAS      |                |
+    |                | entrada        | FUGACES 10 s   |                |
+    +----------------+----------------+----------------+----------------+
 
 Recorrido previsto:
 1. Vestíbulo: encender las 2 antorchas con Brasa -> se abre la reja norte.
-2. Armería (oeste): limos y murciélagos; cofre con el MAPA.
-3. Galería central: norte = puerta del jefe; este = puerta con cerradura.
-4. Sala del bloque (oeste): empujar el bloque sobre la placa -> baja la reja
-   del cofre -> LLAVE PEQUEÑA.
-5. Abrir la puerta este. Sala del cristal: disparar Brasa al cristal del otro
-   lado del foso -> se extiende el puente.
-6. Sala de emboscada: se cierran las rejas; vencer a todos -> cofre con VENDAVAL.
-7. Volver a la sala del bloque: Vendaval disipa la niebla del norte.
-8. Sala del abismo: un Vendaval al molino tiende el puente -> LLAVE DEL JEFE.
-9. Cámara del Guardián: Ser Caldric.
+2. Osario (oeste): al despejarlo aparece el cofre del MAPA.
+3. Galería de las Antorchas Fugaces (este): tres antorchas que se apagan a los
+   10 s; hay que encenderlas todas a tiempo -> LLAVE 1.
+4. Gran Salón: cerradura del este -> Puente de Cristal: Brasa al cristal del
+   otro lado del abismo -> puente al norte. (Al este, un muro de llamas.)
+5. Sala de la Losa (oeste del Gran Salón): llevar el bloque hasta la losa
+   (cuatro empujones a la izquierda y uno abajo) -> LLAVE 2.
+6. Pasillo de los Caballeros: dos caballeros; cerradura del norte.
+7. Celda del Carcelero (emboscada): el minijefe -> cofre con el VENDAVAL.
+8. Vendaval apaga los muros de llamas: atajo del pasillo a la Antecámara y
+   paso del oeste de la Antecámara.
+9. Sala de la Niebla: disipar la niebla que tapa una antorcha y encender las
+   tres (7 s) entre llamas errantes -> reja norte.
+10. Puente del Molino: Vendaval al molino -> puente -> LLAVE 3.
+11. Puente de Cristal: apagar el muro del este. Galería de las Llamas
+    Errantes: despejarla abre la reja norte.
+12. Molinos Gemelos: cada molino gira 6 s y solo se le acierta desde arriba o
+    desde fuera (columnas); los dos a la vez tienden el puente. Cerradura norte.
+13. Sala de la Llave Mayor: emboscada -> LLAVE DEL JEFE.
+14. Antecámara: puerta del jefe -> Ser Caldric.
+Las llaves pequeñas valen para cualquier cerradura: hay 3 llaves y 3
+cerraduras, y la tercera de cada solo se alcanza con Vendaval (sin bloqueos).
 
 ### 4.3 Torre del Vendaval (3 x 4 salas, 4 pisos)
 Cada fila es un piso; los pisos solo se comunican por escaleras.
@@ -359,12 +387,22 @@ Recorrido previsto:
 - Puerta con cerradura: gasta 1 llave pequeña. Puerta del jefe: llave del jefe.
 - Lo resuelto queda guardado en la partida.
 
+### 6.7b Puzles con temporizador y muros de llamas
+- Antorchas fugaces (propiedad `timer`): arden unos segundos y se apagan. En
+  los dos últimos segundos parpadean y suena un tic-tac. Si todo su grupo arde
+  a la vez, quedan encendidas para siempre (bandera `torches:<grupo>`).
+- Molinos con temporizador: igual, se van frenando (bandera `mills:<grupo>`).
+- Muro de llamas eternas: bloquea un paso y quema (medio corazón) al tocarlo.
+  Ni la espada ni Brasa lo apagan; un Vendaval sí (bandera `flame:<id>`). Un
+  mismo muro puede verse desde las dos salas (mismo id).
+
 ### 6.8 Progresión (qué desbloquea qué)
     Brasa (Maelis) ........ zarzas del este           -> bosque y Cripta
                             farolillos de la Vigilia  -> Revelación (Oswin)
     Vendaval (Cripta) ..... remolino de Sauceumbrío N.-> Cumbres y Torre
                             niebla del Claro          -> santuario (Égida)
-                            molinos, niebla de Cripta -> llave del jefe
+                            muros de llamas, molinos, niebla de la Cripta
+                                                      -> segunda mitad de la Cripta
     Gancho (Torre) ........ postes y cofres lejanos   -> pisos 2-4 de la Torre
                             isla de la Ladera         -> pieza de corazón
                             argolla del Vigía         -> derribarlo
@@ -484,6 +522,11 @@ Recorrido previsto:
                                                        picado. Gancho o Vendaval la
                                                        derriban 2 s; Brasa le da en vuelo.
 
+    Llama errante        2   2    150 px/s, rebota     Ardiendo, la espada rebota y
+                                  en diagonal          Brasa no le hace nada. Vendaval
+                                                       la apaga 3,2 s: ascua en el suelo
+                                                       que muere de un tajo.
+
 Reglas del Caballero Hueco:
 - De frente su escudo desvía la espada (chispa, sin daño, empuja al héroe).
 - Por los flancos o la espalda recibe daño normal.
@@ -527,6 +570,21 @@ Duración medida con juego perfecto (simulado): unos 30 s usando el Vendaval
 El escudo del héroe detiene las bolas de fuego de frente, pero no la embestida.
 Recompensa: contenedor de corazón + Fragmento de la Brasa + portal de salida.
 
+### 7.4a Minijefe: el Carcelero (Cripta, guarda el Vendaval)
+    PV ............................ 30
+    Daño por contacto ............. 1
+    Bola de hierro ................ 2 (gira a 46-104 px en espiral; se lanza
+                                    a 330 px cada 3,2 s, fase 2: 2,3 s)
+    Pisotón ....................... 1 y empujón, si el héroe se le pega 0,8 s
+    Clavado tirando de la cadena .. 1,4 s (fase 2: 1,1 s) + lo que tarda en
+                                    recogerla
+    Escudo de madera .............. para la espada de frente; 3 Brasas lo queman
+
+Truco: la madera arde. Con el escudo quemado la espada entra por todos lados
+y él se enfada (fase 2: más rápido). Tras cada lanzamiento se queda clavado:
+es el momento de rodearlo. Simulado con un jugador que no esquiva: unos 15 s
+y 7 corazones perdidos; esquivando, 30-45 s.
+
 ### 7.4b Jefe: el Vigía de la Tormenta (Torre del Vendaval)
     PV ............................ 40
     Daño por contacto (picotazo) .. 2
@@ -565,6 +623,7 @@ Duración con juego perfecto (simulado): unos 30 s con el Gancho; alrededor de
     Pieza de corazón       Lina, lago, zarzal, ladera    4 = +1 corazón
     Gancho                 Torre: Sala del Gancho        ver 6.12
     Mapa de la Torre       Torre: Sala del Puente        muestra todas las salas
+    3 llaves pequeñas      Cripta: Antorchas Fugaces, Sala de la Losa, Puente del Molino
     Fragmento del Vendaval jefe de la Torre              2 de 3 reliquias
     Llave pequeña          Sala del bloque               abre 1 cerradura
     Vendaval               Sala de emboscada             hechizo 2
@@ -604,6 +663,9 @@ usa reposo, andar, atacar (pose de carga) y daño.
     Limo de ceniza       64 x 64   latido/salto    4      8    sí
     Murciélago cripta    64 x 64   aleteo          4     14    sí
     Gárgola              64 x 64   posada / vuelo  1+3   12    sí   (+ derribada)
+    Llama errante        64 x 64   ardiendo        4     12    sí   (+ ascua)
+    Carcelero           144x144   hoja humanoide (andar, lanzar, herido), x1,25
+                                  + escudo 56x72 (2 estados) + bola 48x48
     Vigía de la Tormenta 192x192   vuelo           4      8    sí   (+ en tierra, derribado)
 
 ### 8.3 Objetos
@@ -619,6 +681,7 @@ usa reposo, andar, atacar (pose de carga) y daño.
     Zarza                64 x 64   estática        1      -    -   (arde: partículas)
     Farolillo Vigilia    64 x 96   apagado/llama   1+4    6    sí
     Molino de viento     64 x 96   girando         4     14    sí
+    Muro de llamas       64 x 96   ardiendo        4     10    sí
     Poste del Gancho     64 x 96   estático        1      -    -
     Torre (exterior)    256 x 448  estática        1      -    -
 
@@ -682,13 +745,14 @@ usa reposo, andar, atacar (pose de carga) y daño.
 
 Tipos de objeto: spawn, npc, sign, enemy, tree, rock, bush, house, deco,
 bramble, fog, torch, crystal, plate, block, chest, door, bridge, warp, pot, boss,
-windmill, post, wind (corriente: dir, strength, off_on), qitem (objeto de misión).
+windmill, post, wind (corriente: dir, strength, off_on), qitem (objeto de misión),
+flamewall. Antorchas y molinos admiten group y timer.
 Las propiedades enlazan puzles: por ejemplo una reja con `opens_on = torches:t1`
 se abre cuando todas las antorchas con `group = t1` están encendidas.
 
 ### 10.3 Formato de la partida (versión 2)
     {
-      "v": 2,
+      "v": 2, "cv": 2,
       "map": "overworld", "spawn": "start", "x": 1900, "y": 2010, "dir": "down",
       "hp": 6, "maxHp": 6, "mana": 40, "maxMana": 40,
       "spells": ["brasa"], "spell": "brasa",
@@ -701,3 +765,4 @@ se abre cuando todas las antorchas con `group = t1` están encendidas.
       "checkpoint": { "map": "overworld", "spawn": "start" }
     }
 Las partidas de la versión 1 se convierten al cargarlas (`src/save.js`).
+`cv` es la versión del plano de la Cripta: con `cv` < 2 la Cripta se reinicia.

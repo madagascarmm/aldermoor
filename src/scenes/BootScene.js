@@ -10,7 +10,9 @@ const SHEETS = [
   ['slime', 'sprites/slime.png', 64, 64], ['bat', 'sprites/bat.png', 64, 64],
   ['torch', 'sprites/torch.png', 64, 96], ['candle', 'sprites/candle.png', 48, 88], ['lantern', 'sprites/lantern.png', 64, 96],
   ['windmill', 'sprites/windmill.png', 64, 96], ['gargoyle', 'sprites/gargoyle.png', 64, 64],
-  ['grifo', 'sprites/grifo.png', 192, 192], ['crystal', 'sprites/crystal.png', 64, 64],
+  ['grifo', 'sprites/grifo.png', 192, 192], ['wisp', 'sprites/wisp.png', 64, 64],
+  ['flamewall', 'sprites/flamewall.png', 64, 96], ['jailer', 'sprites/jailer.png', 144, 144],
+  ['jshield', 'sprites/jshield.png', 56, 72], ['crystal', 'sprites/crystal.png', 64, 64],
   ['plate', 'sprites/plate.png', 64, 64], ['chest', 'sprites/chest.png', 64, 64], ['fog', 'sprites/fog.png', 64, 64],
   ['fire', 'sprites/fire.png', 48, 48], ['bossfire', 'sprites/bossfire.png', 48, 48],
   ['wind', 'sprites/wind.png', 64, 64], ['slash', 'sprites/slash.png', 128, 128], ['boom', 'sprites/boom.png', 64, 64],
@@ -18,7 +20,7 @@ const SHEETS = [
 ];
 const IMAGES = ['block', 'bars', 'lockdoor', 'bossdoor', 'bramble', 'bush', 'rock', 'stump', 'sign', 'pot', 'fence',
   'well', 'tree_oak', 'tree_dark', 'tree_pine', 'tree_dead', 'house_a', 'house_b', 'gate', 'arch', 'column',
-  'column_broken', 'statue', 'altar', 'dot', 'glow', 'post', 'hookhead', 'feather', 'tower'];
+  'column_broken', 'statue', 'altar', 'dot', 'glow', 'post', 'hookhead', 'feather', 'tower', 'flail'];
 
 // Hoja de humanoide: 16 columnas x 3 filas (abajo, arriba, lado)
 const ROWS = { down: 0, up: 1, side: 2 };
@@ -85,6 +87,7 @@ export default class BootScene extends Phaser.Scene {
     human('hero', 16, Object.keys(POSES));
     human('knight', 16, ['idle', 'walk', 'attack', 'hurt']);
     human('boss', 16, ['idle', 'walk', 'attack', 'hurt']);
+    human('jailer', 16, ['idle', 'walk', 'cast', 'hurt']);
     ['maelis', 'bruna', 'lina', 'tobias', 'oswin'].forEach((n) => human('npc_' + n, 8, ['idle', 'walk']));
 
     const loop = (key, sheet, start, end, rate, repeat = -1) => A.create({
@@ -98,6 +101,8 @@ export default class BootScene extends Phaser.Scene {
     loop('windmill-spin', 'windmill', 0, 3, 14);
     loop('gargoyle-fly', 'gargoyle', 1, 3, 12);
     loop('grifo-fly', 'grifo', 0, 3, 8);
+    loop('wisp-burn', 'wisp', 0, 3, 12);
+    loop('flamewall-burn', 'flamewall', 0, 3, 10);
     loop('fog-drift', 'fog', 0, 1, 2);
     loop('fire-fly', 'fire', 0, 3, 16);
     loop('bossfire-fly', 'bossfire', 0, 3, 16);

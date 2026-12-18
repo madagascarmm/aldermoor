@@ -6,8 +6,9 @@ import { Sfx } from '../sfx.js';
 import { ENEMY_CLASSES } from '../entities/Enemies.js';
 import Boss from '../entities/Boss.js';
 import Grifo from '../entities/Grifo.js';
+import Carcelero from '../entities/Carcelero.js';
 
-const BOSSES = { boss: Boss, grifo: Grifo };
+const BOSSES = { boss: Boss, grifo: Grifo, carcelero: Carcelero };
 
 export default class Rooms {
   constructor(scene) {
@@ -122,7 +123,9 @@ export default class Rooms {
   check() {
     if (this.alive().length) return;
     const doors = this.scene.objects.ambushDoors(this.key);
-    if (doors.length && !Save.flag(this.clearFlag())) {
+    const cf = this.clearFlag();
+    const waits = this.scene.objects.list.some((r) => r.p.appears_on === cf || r.p.opens_on === cf);
+    if ((doors.length || waits) && !Save.flag(cf)) {
       this.ambushOn = false;
       this.scene.time.delayedCall(300, () => { Sfx.play('secret'); this.scene.setFlag(this.clearFlag()); });
     }

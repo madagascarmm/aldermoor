@@ -163,6 +163,7 @@ export const TEXTS = {
       'Hay palabras rayadas en el pedestal con la punta de una daga:',
       '"Aren: si lees esto, no me busques. Caldric sigue aquí y el fuego ya no lo obedece. Arde por la vela que lleva a la espalda, la que juró no dejar apagar nunca."',
       '"Su armadura aguanta el acero de frente; por detrás es otra cosa. No pude acercarme a la vela. Hace falta un viento que yo no tengo."',
+      '"Dicen que la cripta guarda ese viento en la celda del Carcelero. Para llegar hay que abrir dos cerraduras: una al este de este salón y otra al norte, en el pasillo de los caballeros."',
       '"El fragmento está tras él. — Edric"',
     ],
   },
@@ -176,6 +177,20 @@ export const TEXTS = {
           : 'Los tres huecos están vacíos. Algo respira, muy despacio, al otro lado.',
       ],
     };
+  },
+  llamas: {
+    name: 'Inscripción',
+    pages: [
+      '"Aquí arden las llamas que nunca se apagan. Sellan las alas de la cripta para que nadie saque lo que guardamos."',
+      'Debajo, la letra de Edric: "Ni el acero ni el fuego. Solo un viento sagrado las tumba. El Carcelero lo guarda en su celda, al norte del pasillo de los caballeros."',
+    ],
+  },
+  fugaz: {
+    name: 'Inscripción',
+    pages: [
+      '"GALERÍA DE LAS LLAMAS FUGACES. Lo que aquí se enciende no dura."',
+      'Las tres antorchas de esta sala se apagan solas al poco de prenderlas. Hay que encenderlas todas antes de que se apague la primera.',
+    ],
   },
   torre_intro: {
     name: 'Inscripción',

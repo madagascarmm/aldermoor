@@ -11,6 +11,7 @@ const KEY = 'aldermoor.save.v1';   // misma clave: así "Continuar" encuentra la
 function fresh() {
   return {
     v: 2,
+    cv: 2,                        // versión del plano de la Cripta
     map: 'overworld', spawn: 'start', x: null, y: null, dir: 'down',
     hp: PLAYER.startHp, maxHp: PLAYER.startHp,
     mana: PLAYER.startMana, maxMana: PLAYER.startMana,
@@ -58,6 +59,36 @@ function migrate(old) {
   return d;
 }
 
+// Ids de la Cripta antigua (versión 1.3 y anteriores)
+const OLD_CRIPTA = ['key1', 'map', 'bosskey', 'vendaval', 'p1', 'c1', 'm1', 'b_abismo', 'b_cristal', 'vest'];
+
+/**
+ * La Cripta se rehízo en la versión 1.4 (15 salas). Sus puzles no se conservan;
+ * si no estaba terminada, se empieza de nuevo (también el Vendaval, que ahora
+ * guarda el Carcelero). El jefe vencido sigue vencido.
+ */
+function resetCripta(d) {
+  const done = !!d.flags['done:cripta'];
+  for (const f of Object.keys(d.flags)) {
+    if (f === 'done:cripta' || f.startsWith('got:cripta')) continue;
+    if (done && f === 'clear:cripta:1,0') continue;
+    const id = f.slice(f.indexOf(':') + 1);
+    if (f.includes('cripta') || OLD_CRIPTA.includes(id)) delete d.flags[f];
+  }
+  d.keys.cripta = 0;
+  d.bossKey.cripta = false;
+  if (!done) {
+    d.dmap.cripta = false;
+    d.spells = d.spells.filter((x) => x !== 'vendaval');
+    if (d.spell === 'vendaval') d.spell = d.spells[0] || null;
+  }
+  d.visited.cripta = [];
+  if (d.map === 'cripta') { d.map = 'overworld'; d.spawn = 'from_cripta'; d.x = d.y = null; }
+  if (d.checkpoint && d.checkpoint.map === 'cripta') d.checkpoint = { map: 'overworld', spawn: 'from_cripta' };
+  d.cv = 2;
+  return d;
+}
+
 function storage() {
   try {
     const s = window.localStorage;
@@ -82,12 +113,13 @@ export const Save = {
     try {
       const raw = JSON.parse(s.getItem(KEY));
       if (!raw) return false;
-      if (raw.v === 1) { this.data = migrate(raw); this.write(); return true; }
+      if (raw.v === 1) { this.data = resetCripta(migrate(raw)); this.write(); return true; }
       if (raw.v !== 2) return false;
       const f = fresh();
       this.data = Object.assign(f, raw);
       this.data.gear = Object.assign(f.gear, raw.gear);
       this.data.qi = Object.assign(fresh().qi, raw.qi);
+      if ((raw.cv || 1) < 2) { resetCripta(this.data); this.write(); }
       return true;
     } catch (e) {
       return false;

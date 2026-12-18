@@ -1,4 +1,5 @@
-// Enemigos comunes: limo de ceniza, murciélago de cripta y Caballero Hueco.
+// Enemigos comunes: limo de ceniza, murciélago de cripta, Caballero Hueco,
+// gárgola y llama errante.
 import { ENEMIES, TILE, GARGOYLE } from '../config.js';
 import { Sfx } from '../sfx.js';
 
@@ -370,4 +371,107 @@ export class Gargoyle extends Enemy {
   }
 }
 
-export const ENEMY_CLASSES = { slime: Slime, bat: Bat, knight: Knight, gargoyle: Gargoyle };
+// ---------------------------------------------------------------- Llama errante
+// Calavera envuelta en llamas que rebota por la sala en diagonal. Mientras arde,
+// la espada rebota en ella. Un Vendaval la apaga: cae al suelo unos segundos
+// convertida en ascua y entonces un tajo basta. Si no, vuelve a prender.
+export class Wisp extends Enemy {
+  constructor(scene, x, y) {
+    super(scene, x, y, 'wisp', 'wisp');
+    this.body.setCircle(15, 17, 21);
+    this.body.setBounce(1, 1);
+    this.play({ key: 'wisp-burn', startFrame: Math.floor(Math.random() * 4) });
+    this.mode = 'burn';
+    this.halo = scene.add.image(x, y, 'glow').setTint(0xff7a30).setBlendMode('ADD').setAlpha(0.5).setScale(0.6);
+    const a = (Math.floor(Math.random() * 4) * 90 + 45) * Math.PI / 180;
+    this.heading = a;
+    this.unblockable = false;
+  }
+
+  tick(delta, player) {
+    super.tick(delta, player);
+    if (!this.active) return;
+    const c = this.body.center;
+    this.halo.setPosition(c.x, c.y - 6).setVisible(this.mode === 'burn' && !this.dead).setDepth(this.depth + 1);
+  }
+
+  /** Rebote en los bordes de la sala (además del de los muros). */
+  bounceRoom() {
+    const r = this.room, c = this.body.center, v = this.body.velocity, m = 76;
+    if (!r) return;
+    if ((c.x < r.x + m && v.x < 0) || (c.x > r.right - m && v.x > 0)) v.x = -v.x;
+    if ((c.y < r.y + m && v.y < 0) || (c.y > r.bottom - m && v.y > 0)) v.y = -v.y;
+  }
+
+  think(delta) {
+    const sp = this.cfg.speed;
+    if (this.mode === 'burn') {
+      const v = this.body.velocity;
+      if (Math.hypot(v.x, v.y) < sp * 0.8) this.setVelocity(Math.cos(this.heading) * sp, Math.sin(this.heading) * sp);
+      this.bounceRoom();
+      // Mantener la diagonal tras chocar con esquinas
+      const l = Math.hypot(v.x, v.y) || 1;
+      this.heading = Math.atan2(v.y, v.x);
+      this.setVelocity((v.x / l) * sp, (v.y / l) * sp);
+    } else if (this.mode === 'ember') {
+      this.setVelocity(0, 0);
+      this.timer -= delta;
+      if (this.timer < 900) this.x += Math.sin(this.timer * 0.12) * 0.8;
+      if (this.timer <= 0) this.ignite();
+    }
+  }
+
+  ignite() {
+    this.mode = 'burn';
+    this.damage = this.cfg.damage;
+    this.play('wisp-burn');
+    this.scene.puff(this.body.center.x, this.body.center.y, 0xff9040, 12);
+    Sfx.play('fire');
+    const a = (Math.floor(Math.random() * 4) * 90 + 45) * Math.PI / 180;
+    this.heading = a;
+  }
+
+  douse() {
+    this.mode = 'ember';
+    this.damage = 0;
+    this.timer = this.cfg.ember;
+    this.anims.stop();
+    this.setFrame(4);
+    this.setVelocity(0, 0);
+    Sfx.play('douse');
+    this.scene.puff(this.body.center.x, this.body.center.y - 10, 0x9a96a8, 12, false);
+  }
+
+  onBlocked() {
+    const v = this.body.velocity;
+    this.setVelocity(-v.x, -v.y);
+  }
+
+  hurt(dmg, src, type) {
+    if (this.dead) return false;
+    if (this.mode === 'burn') {
+      if (type === 'wind') { this.douse(); return true; }
+      if (type === 'sword') {
+        Sfx.play('clang');
+        const c = this.body.center;
+        this.scene.spark((c.x + src.x) / 2, (c.y + src.y) / 2 - 10, 0xffb050);
+        const a = Math.atan2(c.y - src.y, c.x - src.x);
+        this.heading = a;
+        this.setVelocity(Math.cos(a) * this.cfg.speed * 1.6, Math.sin(a) * this.cfg.speed * 1.6);
+        this.scene.hint('wisp_sword', 'La espada rebota en su fuego. Apaga la llama errante con un viento fuerte y remátala.');
+        return 'block';
+      }
+      if (type === 'fire') { this.scene.hint('wisp_fire', 'El fuego la alimenta.'); return 'absorb'; }
+      return 'absorb';
+    }
+    this.takeDamage(dmg, src, type === 'sword' ? 160 : 0, 120);
+    return true;
+  }
+
+  destroy(fromScene) {
+    if (this.halo) { this.halo.destroy(); this.halo = null; }
+    super.destroy(fromScene);
+  }
+}
+
+export const ENEMY_CLASSES = { slime: Slime, bat: Bat, knight: Knight, gargoyle: Gargoyle, wisp: Wisp };

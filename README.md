@@ -7,7 +7,7 @@ LocalStorage.
 
 Contenido de esta versión: un supramundo de 12 pantallas, 5 NPCs, 4 hechizos,
 el Gancho, 6 misiones secundarias y dos mazmorras con jefe: la Cripta de las
-Brasas y la Torre del Vendaval.
+Brasas (15 salas y un minijefe) y la Torre del Vendaval.
 El diseño completo (lore, mecánicas, números, animaciones, tareas pendientes)
 está en [DISENO.md](DISENO.md).
 

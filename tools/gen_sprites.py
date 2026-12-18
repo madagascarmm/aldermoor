@@ -438,6 +438,9 @@ BOSS = dict(skin=SKIN, hair=(0, 0, 0), tunic=(44, 36, 44), sleeve=(56, 44, 50), 
             cape=(120, 44, 24), armored=True, steel=(66, 58, 66), glowc=(255, 140, 40), glove=(40, 32, 40),
             weapon_out=True, kite=((60, 50, 58), (255, 150, 50)), blade=(255, 190, 110), blade_len=36,
             horns=True, cracks=True)
+JAILER = dict(skin=SKIN, hair=(0, 0, 0), tunic=(84, 58, 42), sleeve=(96, 70, 52), belt=(54, 36, 28), boots=(40, 32, 30),
+              armored=True, steel=(116, 98, 88), glowc=(255, 196, 80), glove=(60, 44, 36), castc=(120, 116, 130),
+              cape=(70, 46, 36))
 NPCS = dict(
     maelis=dict(skin=(232, 196, 170), hair=(200, 200, 210), style='bun', tunic=(98, 76, 124), sleeve=(98, 76, 124),
                 belt=(196, 160, 72), boots=(70, 54, 60), robe=True, scarf=(214, 112, 50)),
@@ -690,6 +693,75 @@ def gen_tower():
     c.rr(118, 230, 138, 290, 2, (196, 160, 72))
     c.poly([(128, 290), (148, 300), (108, 300)], (196, 160, 72))
     save(c.out(), 'tower')
+
+
+def gen_wisp():
+    """Llama errante: calavera en llamas. 0-3 ardiendo, 4 apagada (ascua)."""
+    fr = []
+    for t in range(5):
+        c = C(64, 64)
+        lit = t < 4
+        c.ell(32, 58, 12, 4, (0, 0, 0, 60), None)
+        if lit:
+            flame(c, 32, 40, 1.35, t + 3)
+        else:
+            c.glow(32, 34, 10, (255, 90, 40), 0.5)
+        bone = (232, 222, 200) if lit else (120, 112, 108)
+        c.ell(32, 32, 12, 11, bone)
+        c.rr(25, 36, 39, 45, 3, bone)
+        for ex in (27, 37):
+            c.ell(ex, 32, 3.6, 4, (40, 20, 20), None)
+            if lit: c.ell(ex, 32.5, 1.6, 1.8, (255, 200, 90), None)
+        c.poly([(30.5, 37), (32, 34.5), (33.5, 37)], (60, 30, 30), None)
+        for x in (28, 31, 34, 37): c.line([(x - 0.5, 41), (x - 0.5, 45)], sh(bone, 0.6), 1.0, False)
+        c.hl(28, 27, 4, 2.5, 90)
+        fr.append(c.out())
+    save(sheet(fr), 'wisp')
+
+
+def gen_flamewall():
+    """Muro de fuego: bloquea un paso. Solo un Vendaval lo apaga."""
+    fr = []
+    for t in range(4):
+        c = C(64, 96)
+        c.rr(4, 82, 60, 94, 4, (60, 40, 40))
+        c.glow(32, 60, 30, (255, 110, 40), 0.55)
+        for k, x in enumerate((14, 32, 50)):
+            flame(c, x + (t % 2) * 2 - 1, 88, 1.55 + 0.25 * ((k + t) % 2), t * 3 + k)
+        fr.append(c.out())
+    save(sheet(fr), 'flamewall')
+
+
+def gen_jailer_parts():
+    """Escudo de madera del Carcelero (0 intacto, 1 chamuscado) y su bola de hierro."""
+    fr = []
+    for burnt in (0, 1):
+        c = C(56, 72)
+        wood = (150, 104, 62) if not burnt else (92, 58, 40)
+        c.rr(6, 4, 50, 68, 9, wood)
+        for x in (17, 28, 39):
+            c.line([(x, 8), (x, 64)], sh(wood, 0.72), 1.3)
+        for y in (16, 54):
+            c.rr(5, y - 3, 51, y + 3, 1.5, (110, 112, 126))
+            for x in (11, 28, 45): c.ell(x, y, 1.6, 1.6, (200, 204, 216), None)
+        if burnt:
+            for (x, y, r) in ((18, 30, 6), (36, 42, 8), (26, 58, 5), (40, 20, 4)):
+                c.ell(x, y, r, r * 0.8, (40, 26, 22), None)
+                c.glow(x, y, r, (255, 110, 40), 0.55)
+        else:
+            c.hl(20, 20, 8, 10, 50)
+        fr.append(c.out())
+    save(sheet(fr), 'jshield')
+    c = C(48, 48)
+    c.ell(24, 40, 13, 4, (0, 0, 0, 70), None)
+    for k in range(8):
+        a = math.tau * k / 8
+        c.poly([(24 + cos(math.degrees(a) - 14) * 12, 24 + sin(math.degrees(a) - 14) * 12),
+                (24 + cos(math.degrees(a)) * 21, 24 + sin(math.degrees(a)) * 21),
+                (24 + cos(math.degrees(a) + 14) * 12, 24 + sin(math.degrees(a) + 14) * 12)], (150, 154, 170))
+    c.ell(24, 24, 14, 14, (84, 86, 100))
+    c.hl(19, 18, 5, 4, 90)
+    save(c.out(), 'flail')
 
 
 def gen_slash():
@@ -1238,6 +1310,11 @@ def gen_ui():
     # 11: espada templada
     c = C(40, 40); c.glow(20, 20, 15, (255, 200, 120), 0.5)
     draw_sword(c, 10, 31, -45, 30, (255, 226, 170)); fr.append(c.out())
+    # 12: Cáliz de la Orden (más maná)
+    c = C(40, 40); c.glow(20, 18, 14, (110, 170, 255), 0.5)
+    c.poly([(9, 8), (31, 8), (27, 20), (13, 20)], (214, 180, 90)); c.ell(20, 9, 11, 3, (80, 140, 240))
+    c.rr(18, 20, 22, 30, 1, (196, 160, 72)); c.rr(12, 30, 28, 34, 2, (214, 180, 90))
+    c.hl(14, 12, 3, 4, 120); fr.append(c.out())
     save(sheet(fr), 'items', UI)
     save(fr[3].resize((64, 64), Image.LANCZOS), 'favicon', UI)
 
@@ -1292,9 +1369,10 @@ def main():
     save(human_sheet(HERO, extra=True), 'hero')
     save(human_sheet(KNIGHT), 'knight')
     save(human_sheet(BOSS, size=160), 'boss')
+    save(human_sheet(JAILER, size=144), 'jailer')
     for k, p in NPCS.items():
         save(human_sheet(p, cols=8), 'npc_' + k)
-    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_lantern(); gen_windmill(); gen_post(); gen_gargoyle(); gen_grifo(); gen_tower(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
+    gen_slime(); gen_bat(); gen_slash(); gen_candle(); gen_lantern(); gen_windmill(); gen_post(); gen_gargoyle(); gen_grifo(); gen_tower(); gen_wisp(); gen_flamewall(); gen_jailer_parts(); gen_torch(); gen_objects(); gen_trees(); gen_buildings(); gen_fx(); gen_ui()
     print('sprites ok')
 
 
